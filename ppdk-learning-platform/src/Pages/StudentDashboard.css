@@ -1,0 +1,182 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Trebuchet MS", sans-serif;
+  background-image: url("../assets/background.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Main Dashboard */
+.dashboard {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 35px 55px;
+  border: none;
+  outline: none;
+}
+
+/* Navigation */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 35px;
+  color: #553b91;
+}
+
+.profile {
+  background: white;
+  padding: 12px 20px;
+  border-radius: 25px;
+}
+
+/* Welcome Section */
+.welcome {
+  background: linear-gradient(120deg, #dcd0ff, #c9e5ff);
+  padding: 45px;
+  border-radius: 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #49347c;
+  margin-bottom: 40px;
+}
+
+.welcome h1 {
+  font-size: 36px;
+  color: #49347C;
+}
+
+.mascot-container img {
+  width: 220px;
+  height: 220px;
+  object-fit: contain;
+}
+/* Learning Section */
+.learning-section h2 {
+  color: #49347c;
+  font-size: 28px;
+}
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 25px;
+  margin-top: 30px;
+}
+
+/* Category Cards */
+.category-card {
+  border: none;
+  border-radius: 25px;
+  padding: 28px;
+  min-height: 260px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  color: #49347C;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.category-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 20px rgba(70, 50, 100, 0.15);
+}
+
+.category-card h3 {
+  color: #49347C;
+  font-size: 23px;
+}
+
+.category-card span:last-child {
+  color: #66558A;
+  font-size: 15px;
+}
+
+/* Category Images */
+.category-image {
+  width: 100%;
+  height: 150px;
+  object-fit: contain;
+  display: block;
+  margin-bottom: 15px;
+}
+
+/* Category Colours */
+.pink {
+  background: #F4A9C4;
+}
+
+.blue {
+  background: #9FC5F3;
+}
+
+.purple {
+  background: #B7A0EE;
+}
+
+.green {
+  background: #A8DDBB;
+}
+
+.yellow {
+  background: #F5D27A;
+}
+
+.orange {
+  background: #F6B58E;
+}
+
+/* Rewards */
+.rewards {
+  background: #F5D27A;
+  color: #73551e;
+  margin-top: 35px;
+  padding: 30px;
+  border-radius: 25px;
+}
+
+.stars {
+  font-size: 30px;
+}
+
+/* Tablet and Mobile */
+@media (max-width: 900px) {
+  .dashboard {
+    padding: 25px;
+  }
+
+  .category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .dashboard {
+    padding: 18px;
+  }
+
+  .category-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome {
+    padding: 25px;
+  }
+
+  .welcome h1 {
+    font-size: 27px;
+  }
+
+  .welcome-character {
+    font-size: 65px;
+  }
+}

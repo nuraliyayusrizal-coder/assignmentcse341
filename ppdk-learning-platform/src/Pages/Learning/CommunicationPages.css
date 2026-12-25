@@ -1,0 +1,272 @@
+
+.communication-page {
+  min-height: 100vh;
+  padding: 25px 6%;
+  font-family: "Trebuchet MS", sans-serif;
+  color: #3d355b;
+}
+
+.communication-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  padding: 15px 25px;
+  border-radius: 18px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.communication-header h2 {
+  margin: 0;
+  color: #6654a3;
+}
+
+.communication-header span {
+  font-weight: bold;
+  color: #6654a3;
+}
+
+.communication-back {
+  margin: 25px 0;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 10px;
+  background: #e8e1ff;
+  color: #514184;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.communication-welcome {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  background: #f0edff;
+  padding: 25px 35px;
+  border-radius: 22px;
+  margin-bottom: 35px;
+}
+
+.communication-welcome img {
+  width: 110px;
+  height: 110px;
+  object-fit: contain;
+}
+
+.communication-welcome h1 {
+  margin: 0 0 10px;
+  color: #55448c;
+}
+
+.communication-activities h2 {
+  color: #514184;
+  margin-bottom: 20px;
+}
+
+.communication-card-image {
+  width: 150px;
+  height: 130px;
+  object-fit: contain;
+  margin-bottom: 12px;
+}
+
+.communication-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+
+.communication-card {
+  background: white;
+  border: 3px solid #e4dcff;
+  border-radius: 20px;
+  padding: 25px 18px;
+  text-align: center;
+  cursor: pointer;
+  font-family: inherit;
+  transition: 0.2s;
+  color: #40375e;
+}
+
+.communication-card:hover {
+  transform: translateY(-5px);
+  border-color: #a99ae5;
+  box-shadow: 0 8px 18px rgba(80, 60, 130, 0.12);
+}
+
+.communication-card h3 {
+  color: #58468e;
+  font-size: 20px;
+}
+
+.communication-card p {
+  min-height: 40px;
+  color: #716a83;
+}
+
+.communication-card span {
+  display: inline-block;
+  margin-top: 12px;
+  background: #e9e3ff;
+  color: #514184;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: bold;
+}
+
+.communication-game {
+  max-width: 750px;
+  margin: 25px auto;
+  text-align: center;
+}
+
+.communication-game > h2 {
+  color: #514184;
+}
+
+.communication-progress {
+  color: #746b8d;
+  font-weight: bold;
+}
+
+.communication-question-card,
+.communication-result {
+  background: white;
+  padding: 35px;
+  border-radius: 22px;
+  box-shadow: 0 5px 18px rgba(0,0,0,0.08);
+  margin-top: 20px;
+}
+
+.communication-visual {
+  font-size: 40px;
+  font-weight: bold;
+  color: #514184;
+  background: #f0edff;
+  padding: 15px;
+  border-radius: 15px;
+  margin: 15px 0 25px;
+}
+
+.communication-question-card h2 {
+  color: #514184;
+  font-size: 25px;
+  font-weight: bold;
+}
+
+.communication-question-card h3 {
+  color: #58468e;
+  font-size: 21px;
+}
+
+.communication-options {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin: 25px 0;
+}
+
+.communication-options button {
+  min-width: 85px;
+  min-height: 65px;
+  padding: 10px 18px;
+  border: 2px solid #d9d0f5;
+  border-radius: 14px;
+  background: #f6f3ff;
+  color: #514184;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.communication-options button.selected {
+  background: #d8ceff;
+  border-color: #7965c0;
+}
+
+.communication-options button:disabled {
+  cursor: default;
+}
+
+.communication-action,
+.communication-result button {
+  padding: 13px 25px;
+  background: #7662b5;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 8px;
+}
+
+.communication-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.communication-secondary {
+  padding: 11px 20px;
+  background: #e9e3ff;
+  color: #514184;
+  border: none;
+  border-radius: 10px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 10px;
+}
+
+.communication-question-card .correct {
+  color: #23834b !important;
+  font-weight: bold;
+  font-size: 19px;
+}
+
+.communication-question-card .wrong {
+  color: #d34d4d !important;
+  font-weight: bold;
+  font-size: 19px;
+}
+
+.communication-question-card p {
+  color: #514184;
+}
+
+.communication-score {
+  font-weight: bold;
+  font-size: 18px;
+  margin: 20px;
+}
+
+.communication-result-icon {
+  font-size: 65px;
+}
+
+.communication-result h1 {
+  color: #58468e;
+}
+
+.communication-result h2 {
+  color: #7662b5;
+}
+
+@media (max-width: 750px) {
+  .communication-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .communication-welcome {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .communication-options {
+    gap: 8px;
+  }
+
+  .communication-options button {
+    min-width: 70px;
+  }
+}

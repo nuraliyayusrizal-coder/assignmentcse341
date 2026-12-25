@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import StudentDashboard from "./Pages/StudentDashboard";
 import Literacy from "./Pages/Learning/LiteracyPages";
 import NumeracyPages from "./Pages/Learning/NumeracyPages";
+import CognitivePages from "./Pages/Learning/CognitivePages";
 
 import "./App.css";
 
@@ -14,6 +15,7 @@ function App() {
         <Route path="/dashboard" element={<StudentDashboard />} />
         <Route path="/literacy" element={<Literacy />} />
         <Route path="/numeracy" element={<NumeracyPages />} />
+        <Route path="/cognitive" element={<CognitivePages />} />
       </Routes>
     </BrowserRouter>
   );

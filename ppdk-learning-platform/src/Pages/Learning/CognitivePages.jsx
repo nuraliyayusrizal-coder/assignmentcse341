@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./CognitivePages.css";
@@ -69,21 +70,18 @@ function CognitivePages() {
         {
           question: "What shape is this?",
           visual: "●",
-          shape: "circle",
           options: ["Square", "Circle", "Triangle"],
           answer: "Circle",
         },
         {
           question: "What shape is this?",
           visual: "■",
-          shape: "square",
           options: ["Rectangle", "Star", "Square"],
           answer: "Square",
         },
         {
           question: "What shape is this?",
           visual: "▲",
-          shape: "triangle",
           options: ["Triangle", "Circle", "Heart"],
           answer: "Triangle",
         },
@@ -113,13 +111,13 @@ function CognitivePages() {
   };
 
   const checkAnswer = () => {
-    if (!selectedAnswer) return;
+    if (!selectedAnswer || feedback) return;
 
     if (selectedAnswer === currentQuestion.answer) {
-      setFeedback("correct");
+      setFeedback("Correct! Great job! 🎉");
       setScore((previousScore) => previousScore + 1);
     } else {
-      setFeedback("wrong");
+      setFeedback("Not quite! Try the next one! 💪");
     }
   };
 
@@ -147,32 +145,28 @@ function CognitivePages() {
   return (
     <div className="cognitive-page">
       <header className="cognitive-header">
-        <button
-          className="cognitive-back"
-          onClick={() => navigate("/dashboard")}
-        >
-          ← Back to Dashboard
-        </button>
-        <h1>Cognitive Learning</h1>
+        <h2>PPDK Learning World</h2>
+        <span>Cognitive</span>
       </header>
 
-      {!selectedActivity !== false ? null : null}
+      <button
+        className="cognitive-back"
+        onClick={() => navigate("/dashboard")}
+      >
+        ← Back to Dashboard
+      </button>
 
       {selectedActivity === null ? (
         <>
           <section className="cognitive-welcome">
-            <div>
-              <h2>Let's Think and Explore!</h2>
-              <p>
-                Have fun while learning colours, objects and shapes!
-              </p>
-            </div>
             <img src={cognitiveIcon} alt="Cognitive" />
+            <div>
+              <h1>Let's Think and Explore!</h1>
+            </div>
           </section>
 
           <section className="cognitive-activities">
-            <h2>Choose Your Activity!</h2>
-            <p>Which game would you like to play today?</p>
+            <h2>Choose Your Activity</h2>
 
             <div className="cognitive-grid">
               {activities.map((activity, index) => (
@@ -181,89 +175,88 @@ function CognitivePages() {
                   key={activity.title}
                   onClick={() => startActivity(index)}
                 >
-                  <img src={activity.image} alt={activity.title} />
+                  <img
+                    src={activity.image}
+                    alt={activity.title}
+                    className="cognitive-card-image"
+                  />
                   <h3>{activity.title}</h3>
                   <p>{activity.description}</p>
-                  <span>Let's Play! ✨</span>
+                  <span>Start Activity →</span>
                 </button>
               ))}
             </div>
           </section>
         </>
       ) : finished ? (
-        <section className="cognitive-result">
-          <div className="cognitive-result-icon">🏆</div>
-          <h2>Great Job!</h2>
-          <p>You have completed the activity!</p>
-          <h3>
-            Your Score: {score} /{" "}
-            {activities[selectedActivity].questions.length}
-          </h3>
+        <section className="cognitive-game">
+          <div className="cognitive-result">
+            <div className="cognitive-result-icon">🏆</div>
+            <h1>Activity Completed!</h1>
+            <p>Well done! You have finished this activity.</p>
+            <h2>
+              Your Score: {score} /{" "}
+              {activities[selectedActivity].questions.length}
+            </h2>
 
-          <button className="cognitive-action" onClick={backToActivities}>
-            Choose Another Activity
-          </button>
+            <button onClick={() => startActivity(selectedActivity)}>
+              Play Again
+            </button>
+
+            <button
+              className="cognitive-secondary"
+              onClick={backToActivities}
+            >
+              Choose Another Activity
+            </button>
+          </div>
         </section>
       ) : (
         <section className="cognitive-game">
-          <div className="cognitive-game-top">
-            <button
-              className="cognitive-back"
-              onClick={backToActivities}
-            >
-              ← Activities
-            </button>
-            <span>
-              Score: {score}
-            </span>
-          </div>
-
           <h2>{activities[selectedActivity].title}</h2>
 
-          <div className="cognitive-progress">
+          <p className="cognitive-progress">
             Question {questionIndex + 1} of{" "}
             {activities[selectedActivity].questions.length}
-          </div>
+          </p>
 
           <div className="cognitive-question-card">
-            <h3>{currentQuestion.question}</h3>
-
-            <div
-              className={`cognitive-visual ${
-                currentQuestion.shape
-                  ? `shape-${currentQuestion.shape}`
-                  : ""
-              }`}
-            >
+            <div className="cognitive-visual">
               {currentQuestion.visual}
             </div>
+
+            <h2>{currentQuestion.question}</h2>
 
             <div className="cognitive-options">
               {currentQuestion.options.map((option) => (
                 <button
                   key={option}
-                  className={
-                    selectedAnswer === option ? "selected" : ""
-                  }
+                  className={selectedAnswer === option ? "selected" : ""}
                   onClick={() => {
                     if (!feedback) setSelectedAnswer(option);
                   }}
-                  disabled={Boolean(feedback)}
+                  disabled={!!feedback}
                 >
                   {option}
                 </button>
               ))}
             </div>
 
-            {feedback === "correct" && (
-              <p className="cognitive-feedback correct">
-                Wonderful! That's correct! 🎉
+            {feedback && (
+              <p
+                className={
+                  feedback.startsWith("Correct") ? "correct" : "wrong"
+                }
+              >
+                {feedback}
               </p>
             )}
 
-            {feedback === "wrong" && (
-              <p className="cognitive-feedback wrong">
-                Good try! The correct answer is {currentQuestion.answer}.
+            {feedback && (
+              <p>
+                {feedback.startsWith("Correct")
+                  ? ""
+                  : `Correct answer: ${currentQuestion.answer}`}
               </p>
             )}
 
@@ -282,11 +275,20 @@ function CognitivePages() {
               >
                 {questionIndex ===
                 activities[selectedActivity].questions.length - 1
-                  ? "See My Result"
+                  ? "See My Score"
                   : "Next Question"}
               </button>
             )}
           </div>
+
+          <p className="cognitive-score">⭐ Score: {score}</p>
+
+          <button
+            className="cognitive-secondary"
+            onClick={backToActivities}
+          >
+            Back to Activities
+          </button>
         </section>
       )}
     </div>

@@ -101,6 +101,25 @@ function CognitivePages() {
       ? activities[selectedActivity].questions[questionIndex]
       : null;
 
+      // Audio Guidance
+  const speakQuestion = () => {
+    if (!currentQuestion?.question) return;
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+
+      const speech = new SpeechSynthesisUtterance(
+        currentQuestion.question
+      );
+
+      speech.lang = "en-US";
+      speech.rate = 0.85;
+      speech.pitch = 1;
+
+      window.speechSynthesis.speak(speech);
+    }
+  };
+
   const startActivity = (index) => {
     setSelectedActivity(index);
     setQuestionIndex(0);
@@ -226,6 +245,13 @@ function CognitivePages() {
             </div>
 
             <h2>{currentQuestion.question}</h2>
+
+            <button
+             className="communication-audio-button"
+                onClick={speakQuestion}
+                >
+             🔊 Listen to Question
+                </button>
 
             <div className="cognitive-options">
               {currentQuestion.options.map((option) => (

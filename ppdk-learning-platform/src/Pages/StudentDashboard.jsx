@@ -12,7 +12,7 @@ import socialSkillsIcon from "../assets/cate6.png";
 import { useNavigate } from "react-router-dom";
 
 function StudentDashboard() {
-  const studentName = "Aliya";
+  const studentName = "cuyyah";
   const navigate = useNavigate();
 
   const categories = [

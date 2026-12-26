@@ -101,6 +101,24 @@ function CommunicationPages() {
 
   const currentQuestion = selectedActivity?.questions[questionIndex];
 
+  // Audio Guidance
+  const speakQuestion = () => {
+    if (!currentQuestion?.question) return;
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+
+      const speech = new SpeechSynthesisUtterance(
+        currentQuestion.question
+      );
+
+      speech.lang = "en-US";
+      speech.rate = 0.85;
+      speech.pitch = 1;
+
+      window.speechSynthesis.speak(speech);
+    }
+  };
   const startActivity = (activity) => {
     setSelectedActivity(activity);
     setQuestionIndex(0);
@@ -224,6 +242,13 @@ function CommunicationPages() {
             )}
 
             <h2>{currentQuestion.question}</h2>
+
+                <button
+                    className="communication-audio-button"
+                    onClick={speakQuestion}
+                    >
+                    🔊 Listen to Question
+                    </button>
 
             <div className="communication-options">
               {currentQuestion.options.map((option) => (

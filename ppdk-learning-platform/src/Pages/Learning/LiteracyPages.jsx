@@ -110,6 +110,25 @@ function LiteracyPages() {
     .map((index) => currentQuestion?.letters?.[index])
     .join("");
 
+  // Audio Guidance
+  const speakQuestion = () => {
+    if (!currentQuestion?.question) return;
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+
+      const speech = new SpeechSynthesisUtterance(
+        currentQuestion.question
+      );
+
+      speech.lang = "en-US";
+      speech.rate = 0.85;
+      speech.pitch = 1;
+
+      window.speechSynthesis.speak(speech);
+    }
+  };
+
   const startActivity = (activity) => {
     setSelectedActivity(activity);
     setQuestionIndex(0);
@@ -157,6 +176,8 @@ function LiteracyPages() {
   };
 
   const nextQuestion = () => {
+    window.speechSynthesis?.cancel();
+
     if (questionIndex < selectedActivity.questions.length - 1) {
       setQuestionIndex((previous) => previous + 1);
       setSelectedAnswer("");
@@ -168,6 +189,8 @@ function LiteracyPages() {
   };
 
   const backToActivities = () => {
+    window.speechSynthesis?.cancel();
+
     setSelectedActivity(null);
     setQuestionIndex(0);
     setSelectedAnswer("");
@@ -261,6 +284,13 @@ function LiteracyPages() {
             <h2>
               {currentQuestion.question}
             </h2>
+
+            <button
+              className="literacy-audio-button"
+              onClick={speakQuestion}
+            >
+              🔊 Listen to Question
+            </button>
 
             {selectedActivity.type === "arrange" ? (
               <>

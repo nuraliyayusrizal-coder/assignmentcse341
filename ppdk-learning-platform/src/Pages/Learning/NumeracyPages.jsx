@@ -52,6 +52,7 @@ function NumeracyPages() {
   const [finished, setFinished] = useState(false);
 
   const startActivity = (activity) => {
+    window.speechSynthesis?.cancel();
     setSelectedActivity(activity);
     setQuestionIndex(0);
     setSelectedAnswer("");
@@ -61,6 +62,25 @@ function NumeracyPages() {
   };
 
   const currentQuestion = selectedActivity?.questions[questionIndex];
+
+  // Audio Guidance
+  const speakQuestion = () => {
+    if (!currentQuestion?.question) return;
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+
+      const speech = new SpeechSynthesisUtterance(
+        currentQuestion.question
+      );
+
+      speech.lang = "en-US";
+      speech.rate = 0.85;
+      speech.pitch = 1;
+
+      window.speechSynthesis.speak(speech);
+    }
+  };
 
   const checkAnswer = () => {
     if (!selectedAnswer || feedback) return;
@@ -74,6 +94,8 @@ function NumeracyPages() {
   };
 
   const nextQuestion = () => {
+    window.speechSynthesis?.cancel();
+
     if (questionIndex < selectedActivity.questions.length - 1) {
       setQuestionIndex((previous) => previous + 1);
       setSelectedAnswer("");
@@ -84,6 +106,7 @@ function NumeracyPages() {
   };
 
   const backToActivities = () => {
+    window.speechSynthesis?.cancel();
     setSelectedActivity(null);
     setFinished(false);
   };
@@ -156,6 +179,13 @@ function NumeracyPages() {
           <div className="numeracy-question-card">
             <div className="numeracy-visual">{currentQuestion.visual}</div>
             <h2>{currentQuestion.question}</h2>
+
+            <button
+              className="numeracy-audio-button"
+              onClick={speakQuestion}
+            >
+              🔊 Listen to Question
+            </button>
 
             <div className="numeracy-options">
               {currentQuestion.options.map((option) => (

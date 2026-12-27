@@ -10,10 +10,21 @@ import basicLivingIcon from "../assets/cate5.png";
 import socialSkillsIcon from "../assets/cate6.png";
 
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { getAvatarMeta } from "../constants/avatars";
+import { playTapSound } from "../utils/feedbackAudio";
 
 function StudentDashboard() {
-  const studentName = "cuyyah";
+  const { user, role, logout, accessibilitySettings } = useAuth();
   const navigate = useNavigate();
+  const studentName = user?.name || "Friend";
+  const avatar = role === "student" ? getAvatarMeta(user?.avatarKey) : null;
+
+  const handleLogout = async () => {
+    playTapSound(accessibilitySettings.audioCues);
+    await logout();
+    navigate("/login", { replace: true });
+  };
 
   const categories = [
     {
@@ -59,7 +70,43 @@ function StudentDashboard() {
 
       <header className="navbar">
         <h2>PPDK Learning World</h2>
-        <div className="profile">My Profile</div>
+        <div className="navbar-actions">
+          {role === "admin" && (
+            <button
+              type="button"
+              className="nav-pill-btn"
+              onClick={() => navigate("/admin")}
+            >
+              Admin Panel
+            </button>
+          )}
+          {(role === "teacher" || role === "admin") && (
+            <button
+              type="button"
+              className="nav-pill-btn"
+              onClick={() => navigate("/teacher")}
+            >
+              Teacher View
+            </button>
+          )}
+          <button
+            type="button"
+            className="profile nav-pill-btn"
+            onClick={() => {
+              playTapSound(accessibilitySettings.audioCues);
+              navigate("/profile");
+            }}
+          >
+            {avatar ? `${avatar.emoji} ` : ""}My Profile
+          </button>
+          <button
+            type="button"
+            className="nav-pill-btn logout-pill"
+            onClick={handleLogout}
+          >
+            Log Out
+          </button>
+        </div>
       </header>
 
       <section className="welcome">

@@ -211,16 +211,6 @@
   cursor: not-allowed;
 }
 
-.supabase-staff-note {
-  margin: 0 0 14px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #f5f1ff;
-  border: 1.5px dashed #b7a0ee;
-  font-size: 0.88rem;
-  color: #49347c;
-}
-
 /* Modal */
 .modal-backdrop {
   position: fixed;

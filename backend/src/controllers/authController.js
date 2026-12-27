@@ -1,6 +1,6 @@
 // AuthController (mirrors Assignment 1 Development View: Backend/AuthController)
 
-const { isSupabaseConfigured, supabaseAuth } = require("../config/supabase");
+const { isSupabaseConfigured, supabaseAuth, supabaseAdmin } = require("../config/supabase");
 const { readDb, sanitizeStaff, sanitizeStudent } = require("../data/demoDb");
 const { signSessionToken, verifySecret } = require("../utils/security");
 
@@ -126,7 +126,7 @@ async function staffLogin(req, res, next) {
         return res.status(401).json({ error: authError?.message || "Invalid email or password." });
       }
 
-      const { data: profile, error: profileError } = await supabaseAuth
+      const { data: profile, error: profileError } = await supabaseAdmin
         .from("user_profiles")
         .select("id, staff_code, name, email, role, is_active")
         .eq("id", authData.user.id)

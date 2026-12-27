@@ -76,9 +76,6 @@ function TeacherDashboard() {
       <section className="staff-panel">
         <div className="staff-panel-head">
           <h2>Student Roster ({students.length})</h2>
-          <span className="staff-hint">
-            Read-only for teachers — user account editing is restricted to Administrators.
-          </span>
         </div>
 
         {loading ? (

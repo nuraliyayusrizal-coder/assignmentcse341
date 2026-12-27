@@ -41,7 +41,7 @@ const EMPTY_STAFF_FORM = {
 
 function AdminPanel() {
   const navigate = useNavigate();
-  const { user, logout, isSupabaseConfigured } = useAuth();
+  const { user, logout } = useAuth();
 
   const [tab, setTab] = useState("students"); // 'students' | 'staff'
   const [students, setStudents] = useState([]);
@@ -456,13 +456,6 @@ function AdminPanel() {
           </div>
         ) : (
           <div className="table-wrap">
-            {isSupabaseConfigured && (
-              <p className="supabase-staff-note">
-                Connected to Live Supabase via backend API. Creating a new staff
-                account uses <code>SUPABASE_SERVICE_ROLE_KEY</code> in{" "}
-                <code>backend/.env</code> (kept server-side only).
-              </p>
-            )}
             <table className="admin-table">
               <thead>
                 <tr>

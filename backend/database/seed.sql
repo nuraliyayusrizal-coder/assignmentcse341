@@ -3,6 +3,9 @@
 -- Run AFTER schema.sql in Supabase SQL Editor.
 -- =============================================================================
 
+-- Make sure pgcrypto functions are found whether installed in 'extensions' or 'public'
+set search_path = public, extensions;
+
 -- Sample students (PINs are hashed with bcrypt via pgcrypto)
 insert into public.students (
   student_code, name, avatar_key, pin_hash, special_need_type, learning_preference

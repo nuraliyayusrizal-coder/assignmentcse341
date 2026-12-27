@@ -110,3 +110,103 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+/* Shared Module 1 Auth, RBAC & Accessibility Utilities */
+.ppdk-primary-btn,
+.ppdk-secondary-btn,
+.ppdk-danger-btn {
+  padding: 11px 20px;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.12s ease, opacity 0.12s ease, background-color 0.12s ease;
+}
+
+.ppdk-primary-btn {
+  background: linear-gradient(135deg, #7455bd, #5c3fa8);
+  color: #ffffff;
+}
+
+.ppdk-primary-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #6546b0, #4d3293);
+  transform: translateY(-1px);
+}
+
+.ppdk-primary-btn.full {
+  width: 100%;
+  padding: 14px 20px;
+  font-size: 1.05rem;
+}
+
+.ppdk-secondary-btn {
+  background: #ffffff;
+  color: #49347c;
+  border-color: #d4c3f7;
+}
+
+.ppdk-secondary-btn:hover:not(:disabled) {
+  background: #f2ebff;
+}
+
+.ppdk-danger-btn {
+  background: #fff0f0;
+  color: #962b2b;
+  border-color: #f0b2b2;
+}
+
+.ppdk-danger-btn:hover:not(:disabled) {
+  background: #ffe0e0;
+}
+
+.ppdk-primary-btn:disabled,
+.ppdk-secondary-btn:disabled,
+.ppdk-danger-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ppdk-loading-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.ppdk-loading-card,
+.ppdk-access-denied-card {
+  background: rgba(255, 255, 255, 0.96);
+  color: #49347c;
+  border-radius: 26px;
+  padding: 36px 32px;
+  max-width: 480px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 18px 40px rgba(73, 52, 124, 0.16);
+}
+
+/* Global Accessibility Preferences (controlled from Student Profile) */
+body.ppdk-large-text {
+  font-size: 118%;
+}
+
+body.ppdk-high-contrast {
+  filter: contrast(1.18);
+}
+
+body.ppdk-high-contrast button,
+body.ppdk-high-contrast input,
+body.ppdk-high-contrast select {
+  border-color: #2f1a61 !important;
+}
+
+body.ppdk-reduce-motion *,
+body.ppdk-reduce-motion *::before,
+body.ppdk-reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

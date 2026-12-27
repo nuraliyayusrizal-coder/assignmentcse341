@@ -1,5 +1,14 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
+import { AuthProvider, getHomePathForRole, useAuth } from "./context/AuthContext";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
+
+import LoginPage from "./Pages/Auth/LoginPage";
+import PictureLogin from "./Pages/Auth/PictureLogin";
+import StudentProfile from "./Pages/Profile/StudentProfile";
+import TeacherDashboard from "./Pages/Teacher/TeacherDashboard";
+import AdminPanel from "./Pages/Admin/AdminPanel";
+
 import StudentDashboard from "./Pages/StudentDashboard";
 import Literacy from "./Pages/Learning/LiteracyPages";
 import NumeracyPages from "./Pages/Learning/NumeracyPages";
@@ -10,20 +19,122 @@ import SocialPages from "./Pages/Learning/SocialPages";
 
 import "./App.css";
 
+function HomeRedirect() {
+  const { isAuthenticated, role, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="ppdk-loading-screen">
+        <div className="ppdk-loading-card">Loading PPDK Learning World...</div>
+      </div>
+    );
+  }
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  return <Navigate to={getHomePathForRole(role)} replace />;
+}
+
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" />} />
-        <Route path="/dashboard" element={<StudentDashboard />} />
-        <Route path="/literacy" element={<Literacy />} />
-        <Route path="/numeracy" element={<NumeracyPages />} />
-        <Route path="/cognitive" element={<CognitivePages />} />
-        <Route path="/communication" element={<CommunicationPages />} />
-        <Route path="/basic-living" element={<BasicLiving />} />
-        <Route path="/social-skills" element={<SocialPages />} />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<HomeRedirect />} />
+
+          {/* Public authentication routes */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/login/student" element={<PictureLogin />} />
+
+          {/* Protected Student & Learning routes */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={["student", "teacher", "admin"]}>
+                <StudentDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/literacy"
+            element={
+              <ProtectedRoute allowedRoles={["student", "teacher", "admin"]}>
+                <Literacy />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/numeracy"
+            element={
+              <ProtectedRoute allowedRoles={["student", "teacher", "admin"]}>
+                <NumeracyPages />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/cognitive"
+            element={
+              <ProtectedRoute allowedRoles={["student", "teacher", "admin"]}>
+                <CognitivePages />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/communication"
+            element={
+              <ProtectedRoute allowedRoles={["student", "teacher", "admin"]}>
+                <CommunicationPages />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/basic-living"
+            element={
+              <ProtectedRoute allowedRoles={["student", "teacher", "admin"]}>
+                <BasicLiving />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/social-skills"
+            element={
+              <ProtectedRoute allowedRoles={["student", "teacher", "admin"]}>
+                <SocialPages />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Shared Profile & Accessibility Settings route */}
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute allowedRoles={["student", "teacher", "admin"]}>
+                <StudentProfile />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Role-restricted Teacher & Admin routes (RBAC) */}
+          <Route
+            path="/teacher"
+            element={
+              <ProtectedRoute allowedRoles={["teacher", "admin"]}>
+                <TeacherDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={["admin"]}>
+                <AdminPanel />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route path="*" element={<HomeRedirect />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

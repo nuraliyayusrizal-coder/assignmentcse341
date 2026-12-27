@@ -1,0 +1,468 @@
+// UserManagement Controller (mirrors Assignment 1 Development View: Backend/UserManagement)
+// Shared by Module 1 (Admin CRUD & Student Preferences) AND Module 5 (Teacher Student Roster).
+
+const {
+  isSupabaseConfigured,
+  hasServiceRole,
+  supabaseAdmin,
+} = require("../config/supabase");
+const {
+  DEFAULT_ACCESSIBILITY,
+  newId,
+  readDb,
+  sanitizeStaff,
+  sanitizeStudent,
+  writeDb,
+} = require("../data/demoDb");
+const { hashSecret } = require("../utils/security");
+
+function mapSupabaseStudent(row) {
+  return {
+    id: row.id,
+    studentCode: row.student_code,
+    name: row.name,
+    role: "student",
+    avatarKey: row.avatar_key,
+    specialNeedType: row.special_need_type,
+    learningPreference: row.learning_preference,
+    accessibilitySettings: {
+      ...DEFAULT_ACCESSIBILITY,
+      ...(row.accessibility_settings || {}),
+    },
+    isActive: row.is_active !== false,
+    createdAt: row.created_at,
+  };
+}
+
+function mapSupabaseStaff(row) {
+  return {
+    id: row.id,
+    staffCode: row.staff_code,
+    name: row.name,
+    email: row.email,
+    role: row.role,
+    accessibilitySettings: { ...DEFAULT_ACCESSIBILITY },
+    isActive: row.is_active !== false,
+    createdAt: row.created_at,
+  };
+}
+
+// -----------------------------------------------------------------------------
+// Students (GET open to Teacher & Admin so Module 5 can reuse the roster!)
+// -----------------------------------------------------------------------------
+
+async function listStudents(req, res, next) {
+  try {
+    if (isSupabaseConfigured) {
+      // Explicit column list: NEVER returns pin_hash
+      const { data, error } = await supabaseAdmin
+        .from("students")
+        .select(
+          "id, student_code, name, avatar_key, special_need_type, learning_preference, accessibility_settings, is_active, created_at"
+        )
+        .order("name", { ascending: true });
+      if (error) return res.status(500).json({ error: error.message });
+      return res.json({ students: (data || []).map(mapSupabaseStudent) });
+    }
+
+    const db = readDb();
+    const students = db.students
+      .map(sanitizeStudent)
+      .sort((a, b) => a.name.localeCompare(b.name));
+    res.json({ students });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function createStudent(req, res, next) {
+  try {
+    const {
+      studentCode,
+      name,
+      avatarKey = "cat",
+      pin,
+      specialNeedType = "General Learning Support",
+      learningPreference = "Visual & Audio",
+      accessibilitySettings,
+    } = req.body || {};
+
+    const cleanName = String(name || "").trim();
+    const cleanCode = String(studentCode || "").trim().toUpperCase();
+    const cleanPin = String(pin || "").trim();
+
+    if (!cleanName) return res.status(400).json({ error: "Student name is required." });
+    if (!cleanCode) return res.status(400).json({ error: "Student ID code is required." });
+    if (!/^\d{4}$/.test(cleanPin)) {
+      return res.status(400).json({ error: "Student PIN must be exactly 4 digits." });
+    }
+
+    if (isSupabaseConfigured) {
+      const { data, error } = await supabaseAdmin.rpc("admin_create_student", {
+        p_student_code: cleanCode,
+        p_name: cleanName,
+        p_avatar_key: avatarKey,
+        p_pin: cleanPin,
+        p_special_need_type: specialNeedType,
+        p_learning_preference: learningPreference,
+        p_accessibility_settings: accessibilitySettings || DEFAULT_ACCESSIBILITY,
+      });
+      if (error) return res.status(400).json({ error: error.message });
+      return res.status(201).json({ student: data });
+    }
+
+    const db = readDb();
+    if (db.students.some((s) => s.studentCode.toUpperCase() === cleanCode)) {
+      return res.status(409).json({ error: `Student ID ${cleanCode} already exists.` });
+    }
+
+    const row = {
+      id: newId("stu"),
+      studentCode: cleanCode,
+      name: cleanName,
+      avatarKey,
+      pinHash: hashSecret(cleanPin),
+      specialNeedType,
+      learningPreference,
+      accessibilitySettings: {
+        ...DEFAULT_ACCESSIBILITY,
+        ...(accessibilitySettings || {}),
+      },
+      isActive: true,
+      createdAt: new Date().toISOString(),
+    };
+    db.students.push(row);
+    writeDb(db);
+    res.status(201).json({ student: sanitizeStudent(row) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function updateStudent(req, res, next) {
+  try {
+    const { id } = req.params;
+    const {
+      studentCode,
+      name,
+      avatarKey,
+      specialNeedType,
+      learningPreference,
+      isActive,
+    } = req.body || {};
+
+    const cleanName = String(name || "").trim();
+    const cleanCode = String(studentCode || "").trim().toUpperCase();
+    if (!cleanName) return res.status(400).json({ error: "Student name is required." });
+    if (!cleanCode) return res.status(400).json({ error: "Student ID code is required." });
+
+    if (isSupabaseConfigured) {
+      const { data, error } = await supabaseAdmin
+        .from("students")
+        .update({
+          student_code: cleanCode,
+          name: cleanName,
+          avatar_key: avatarKey,
+          special_need_type: specialNeedType,
+          learning_preference: learningPreference,
+          is_active: isActive,
+        })
+        .eq("id", id)
+        .select(
+          "id, student_code, name, avatar_key, special_need_type, learning_preference, accessibility_settings, is_active, created_at"
+        )
+        .single();
+      if (error) return res.status(400).json({ error: error.message });
+      return res.json({ student: mapSupabaseStudent(data) });
+    }
+
+    const db = readDb();
+    const idx = db.students.findIndex((s) => s.id === id);
+    if (idx === -1) return res.status(404).json({ error: "Student not found." });
+
+    db.students[idx] = {
+      ...db.students[idx],
+      studentCode: cleanCode,
+      name: cleanName,
+      avatarKey: avatarKey || db.students[idx].avatarKey,
+      specialNeedType: specialNeedType || db.students[idx].specialNeedType,
+      learningPreference: learningPreference || db.students[idx].learningPreference,
+      isActive: typeof isActive === "boolean" ? isActive : db.students[idx].isActive,
+    };
+    writeDb(db);
+    res.json({ student: sanitizeStudent(db.students[idx]) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function resetStudentPin(req, res, next) {
+  try {
+    const { id } = req.params;
+    const newPin = String(req.body?.pin || "").trim();
+    if (!/^\d{4}$/.test(newPin)) {
+      return res.status(400).json({ error: "New PIN must be exactly 4 digits." });
+    }
+
+    if (isSupabaseConfigured) {
+      const { error } = await supabaseAdmin.rpc("admin_reset_student_pin", {
+        p_student_id: id,
+        p_new_pin: newPin,
+      });
+      if (error) return res.status(400).json({ error: error.message });
+      return res.json({ ok: true });
+    }
+
+    const db = readDb();
+    const idx = db.students.findIndex((s) => s.id === id);
+    if (idx === -1) return res.status(404).json({ error: "Student not found." });
+    db.students[idx].pinHash = hashSecret(newPin);
+    writeDb(db);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function deleteStudent(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (isSupabaseConfigured) {
+      const { error } = await supabaseAdmin.from("students").delete().eq("id", id);
+      if (error) return res.status(400).json({ error: error.message });
+      return res.json({ ok: true });
+    }
+
+    const db = readDb();
+    db.students = db.students.filter((s) => s.id !== id);
+    writeDb(db);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// PATCH /api/users/me/accessibility (any authenticated user)
+async function updateMyAccessibility(req, res, next) {
+  try {
+    const merged = {
+      ...DEFAULT_ACCESSIBILITY,
+      ...(req.user.accessibilitySettings || {}),
+      ...(req.body || {}),
+    };
+
+    if (isSupabaseConfigured) {
+      if (req.user.role === "student" && req.user.supabaseSessionToken) {
+        const { data, error } = await supabaseAdmin.rpc("update_student_preferences", {
+          p_session_token: req.user.supabaseSessionToken,
+          p_accessibility_settings: merged,
+        });
+        if (error || !data?.ok) {
+          return res.json({ settings: merged, synced: false });
+        }
+        return res.json({ settings: data.accessibilitySettings, synced: true });
+      }
+      return res.json({ settings: merged, synced: true });
+    }
+
+    const db = readDb();
+    if (req.user.role === "student") {
+      const idx = db.students.findIndex((s) => s.id === req.user.id);
+      if (idx !== -1) {
+        db.students[idx].accessibilitySettings = merged;
+        writeDb(db);
+      }
+    } else {
+      const idx = db.staff.findIndex((s) => s.id === req.user.id);
+      if (idx !== -1) {
+        db.staff[idx].accessibilitySettings = merged;
+        writeDb(db);
+      }
+    }
+    res.json({ settings: merged, synced: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Staff (Admin-only)
+// -----------------------------------------------------------------------------
+
+async function listStaff(req, res, next) {
+  try {
+    if (isSupabaseConfigured) {
+      const { data, error } = await supabaseAdmin
+        .from("user_profiles")
+        .select("id, staff_code, name, email, role, is_active, created_at")
+        .order("name", { ascending: true });
+      if (error) return res.status(500).json({ error: error.message });
+      return res.json({ staff: (data || []).map(mapSupabaseStaff) });
+    }
+
+    const db = readDb();
+    const staff = db.staff
+      .map(sanitizeStaff)
+      .sort((a, b) => a.name.localeCompare(b.name));
+    res.json({ staff });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function createStaff(req, res, next) {
+  try {
+    const cleanName = String(req.body?.name || "").trim();
+    const cleanEmail = String(req.body?.email || "").trim().toLowerCase();
+    const role = req.body?.role === "admin" ? "admin" : "teacher";
+    const staffCode = String(req.body?.staffCode || "").trim().toUpperCase();
+    const password = String(req.body?.password || "");
+
+    if (!cleanName || !cleanEmail) {
+      return res.status(400).json({ error: "Name and email are required." });
+    }
+    if (password.length < 8) {
+      return res.status(400).json({ error: "Password must be at least 8 characters." });
+    }
+
+    if (isSupabaseConfigured) {
+      if (!hasServiceRole) {
+        return res.status(400).json({
+          error:
+            "To create staff accounts in Live Supabase mode, set SUPABASE_SERVICE_ROLE_KEY in backend/.env.",
+        });
+      }
+
+      const { data: created, error: authErr } = await supabaseAdmin.auth.admin.createUser({
+        email: cleanEmail,
+        password,
+        email_confirm: true,
+      });
+      if (authErr || !created?.user) {
+        return res.status(400).json({ error: authErr?.message || "Could not create auth user." });
+      }
+
+      const { data: profile, error: profErr } = await supabaseAdmin
+        .from("user_profiles")
+        .insert({
+          id: created.user.id,
+          staff_code: staffCode || null,
+          name: cleanName,
+          email: cleanEmail,
+          role,
+        })
+        .select("id, staff_code, name, email, role, is_active, created_at")
+        .single();
+
+      if (profErr) {
+        await supabaseAdmin.auth.admin.deleteUser(created.user.id);
+        return res.status(400).json({ error: profErr.message });
+      }
+      return res.status(201).json({ staff: mapSupabaseStaff(profile) });
+    }
+
+    const db = readDb();
+    if (db.staff.some((s) => s.email.toLowerCase() === cleanEmail)) {
+      return res.status(409).json({ error: "An account with this email already exists." });
+    }
+
+    const row = {
+      id: newId(role === "admin" ? "adm" : "tch"),
+      staffCode:
+        staffCode || `${role === "admin" ? "ADM" : "TCH"}-${String(db.staff.length + 1).padStart(3, "0")}`,
+      name: cleanName,
+      email: cleanEmail,
+      role,
+      passwordHash: hashSecret(password),
+      accessibilitySettings: { ...DEFAULT_ACCESSIBILITY },
+      isActive: true,
+      createdAt: new Date().toISOString(),
+    };
+    db.staff.push(row);
+    writeDb(db);
+    res.status(201).json({ staff: sanitizeStaff(row) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function updateStaff(req, res, next) {
+  try {
+    const { id } = req.params;
+    const cleanName = String(req.body?.name || "").trim();
+    const { staffCode, role, isActive } = req.body || {};
+    if (!cleanName) return res.status(400).json({ error: "Staff name is required." });
+
+    if (isSupabaseConfigured) {
+      const { data, error } = await supabaseAdmin
+        .from("user_profiles")
+        .update({
+          name: cleanName,
+          staff_code: staffCode,
+          role: role === "admin" ? "admin" : "teacher",
+          is_active: isActive,
+        })
+        .eq("id", id)
+        .select("id, staff_code, name, email, role, is_active, created_at")
+        .single();
+      if (error) return res.status(400).json({ error: error.message });
+      return res.json({ staff: mapSupabaseStaff(data) });
+    }
+
+    const db = readDb();
+    const idx = db.staff.findIndex((s) => s.id === id);
+    if (idx === -1) return res.status(404).json({ error: "Staff account not found." });
+
+    db.staff[idx] = {
+      ...db.staff[idx],
+      name: cleanName,
+      staffCode: staffCode || db.staff[idx].staffCode,
+      role: role === "admin" ? "admin" : "teacher",
+      isActive: typeof isActive === "boolean" ? isActive : db.staff[idx].isActive,
+    };
+    writeDb(db);
+    res.json({ staff: sanitizeStaff(db.staff[idx]) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function deleteStaff(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (id === req.user.id) {
+      return res.status(400).json({
+        error: "You cannot delete your own active administrator account.",
+      });
+    }
+
+    if (isSupabaseConfigured) {
+      const { error } = await supabaseAdmin.from("user_profiles").delete().eq("id", id);
+      if (error) return res.status(400).json({ error: error.message });
+      if (hasServiceRole) {
+        await supabaseAdmin.auth.admin.deleteUser(id);
+      }
+      return res.json({ ok: true });
+    }
+
+    const db = readDb();
+    db.staff = db.staff.filter((s) => s.id !== id);
+    writeDb(db);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = {
+  listStudents,
+  createStudent,
+  updateStudent,
+  resetStudentPin,
+  deleteStudent,
+  updateMyAccessibility,
+  listStaff,
+  createStaff,
+  updateStaff,
+  deleteStaff,
+};

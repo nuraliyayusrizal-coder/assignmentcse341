@@ -1,7 +1,8 @@
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./BasicLiving.css";
+import { completeActivityReward } from "../../services/rewardService";
 
 import basicLivingIcon from "../../assets/cate5.png";
 import personalHygieneImage from "../../assets/Basic1.png";
@@ -99,17 +100,39 @@ function BasicLiving() {
   const [feedback, setFeedback] = useState("");
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+  const completionIdRef = useRef(crypto.randomUUID());
+  const [rewardResult, setRewardResult] = useState(null);
+  const [rewardError, setRewardError] = useState("");
 
   const startActivity = (activity) => {
     setSelectedActivity(activity);
+    completionIdRef.current = crypto.randomUUID();
     setQuestionIndex(0);
     setSelectedAnswer("");
     setFeedback("");
     setScore(0);
     setFinished(false);
+    setRewardResult(null);
+    setRewardError("");
   };
 
   const currentQuestion = selectedActivity?.questions[questionIndex];
+  const submitReward = async () => {
+    try {
+      const result = await completeActivityReward({
+        completionId: completionIdRef.current,
+        activityName: `Basic Living - ${selectedActivity.title}`,
+        score,
+        totalQuestions: selectedActivity.questions.length,
+      });
+
+      setRewardResult(result);
+      setRewardError("");
+    } catch (error) {
+      console.error("Failed to submit reward:", error);
+      setRewardError("Unable to save your stars. Please try again later.");
+    }
+  };
 
   // Audio Guidance
   const speakQuestion = () => {
@@ -148,6 +171,7 @@ function BasicLiving() {
       setFeedback("");
     } else {
       setFinished(true);
+      submitReward();
     }
   };
 
@@ -222,6 +246,16 @@ function BasicLiving() {
             <h2>
               Your Score: {score} / {selectedActivity.questions.length}
             </h2>
+            {rewardResult ? (
+              <>
+                <h2>⭐ You Earned {rewardResult.reward.stars} Stars!</h2>
+                <p>Total Stars: {rewardResult.totalStars}</p>
+              </>
+            ) : rewardError ? (
+              <p>{rewardError}</p>
+            ) : (
+              <p>Saving your rewards...</p>
+            )}
 
             <button onClick={() => startActivity(selectedActivity)}>
               Play Again
@@ -255,11 +289,11 @@ function BasicLiving() {
             <h2>{currentQuestion.question}</h2>
 
             <button
-                className="communication-audio-button"
-                onClick={speakQuestion}
-                >
-                 🔊 Listen to Question
-                </button>
+              className="communication-audio-button"
+              onClick={speakQuestion}
+            >
+              🔊 Listen to Question
+            </button>
 
             <div className="basicliving-options">
               {currentQuestion.options.map((option) => (

@@ -1,7 +1,8 @@
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./SocialPages.css";
+import { completeActivityReward } from "../../services/rewardService";
 
 import emotionsImage from "../../assets/social1.png";
 import friendsImage from "../../assets/social2.png";
@@ -106,20 +107,43 @@ function SocialPages() {
   const [feedback, setFeedback] = useState("");
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+  const completionIdRef = useRef(crypto.randomUUID());
+  const [rewardResult, setRewardResult] = useState(null);
+  const [rewardError, setRewardError] = useState("");
 
   const startActivity = (activity) => {
     setSelectedActivity(activity);
+    completionIdRef.current = crypto.randomUUID();
     setQuestionIndex(0);
     setSelectedAnswer("");
     setFeedback("");
     setScore(0);
     setFinished(false);
+    setRewardResult(null);
+    setRewardError("");
   };
 
   const currentQuestion =
     selectedActivity?.questions[questionIndex];
 
-    // Audio Guidance
+  const submitReward = async () => {
+    try {
+      const result = await completeActivityReward({
+        completionId: completionIdRef.current,
+        activityName: `Social Skills - ${selectedActivity.title}`,
+        score,
+        totalQuestions: selectedActivity.questions.length,
+      });
+
+      setRewardResult(result);
+      setRewardError("");
+    } catch (error) {
+      console.error("Failed to submit reward:", error);
+      setRewardError("Unable to save your stars. Please try again later.");
+    }
+  };
+
+  // Audio Guidance
   const speakQuestion = () => {
     if (!currentQuestion?.question) return;
 
@@ -136,7 +160,7 @@ function SocialPages() {
 
       window.speechSynthesis.speak(speech);
     }
-    };
+  };
 
   const checkAnswer = () => {
     if (!selectedAnswer || feedback) return;
@@ -159,6 +183,7 @@ function SocialPages() {
       setFeedback("");
     } else {
       setFinished(true);
+      submitReward();
     }
   };
 
@@ -231,6 +256,16 @@ function SocialPages() {
             <p>Well done! You have finished this activity.</p>
 
             <h2>Your Score: {score} / 3</h2>
+            {rewardResult ? (
+              <>
+                <h2>⭐ You Earned {rewardResult.reward.stars} Stars!</h2>
+                <p>Total Stars: {rewardResult.totalStars}</p>
+              </>
+            ) : rewardError ? (
+              <p>{rewardError}</p>
+            ) : (
+              <p>Saving your rewards...</p>
+            )}
 
             <button
               onClick={() => startActivity(selectedActivity)}
@@ -265,11 +300,11 @@ function SocialPages() {
 
 
             <button
-                className="communication-audio-button"
-                 onClick={speakQuestion}
-                >
-  🔊 Listen to Question
-</button>
+              className="communication-audio-button"
+              onClick={speakQuestion}
+            >
+              🔊 Listen to Question
+            </button>
 
             <div className="social-options">
               {currentQuestion.options.map((option) => (

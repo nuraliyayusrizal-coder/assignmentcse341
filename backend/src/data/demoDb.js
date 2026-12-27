@@ -92,6 +92,7 @@ function createSeedData() {
         createdAt: new Date().toISOString(),
       },
     ],
+    rewards: [],
   };
 }
 
@@ -102,7 +103,16 @@ function readDb() {
       writeDb(seed);
       return seed;
     }
-    return JSON.parse(fs.readFileSync(DB_FILE, "utf8"));
+
+    const db = JSON.parse(fs.readFileSync(DB_FILE, "utf8"));
+
+    // Ensure rewards exists for older demo databases
+    if (!Array.isArray(db.rewards)) {
+      db.rewards = [];
+      writeDb(db);
+    }
+
+    return db;
   } catch {
     const seed = createSeedData();
     writeDb(seed);

@@ -1,7 +1,8 @@
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./CognitivePages.css";
+import { completeActivityReward } from "../../services/rewardService";
 
 import cognitiveIcon from "../../assets/cate3.png";
 import matchColourImage from "../../assets/C1.png";
@@ -95,13 +96,33 @@ function CognitivePages() {
   const [feedback, setFeedback] = useState("");
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+  const completionIdRef = useRef(crypto.randomUUID());
+  const [rewardResult, setRewardResult] = useState(null);
+  const [rewardError, setRewardError] = useState("");
 
   const currentQuestion =
     selectedActivity !== null
       ? activities[selectedActivity].questions[questionIndex]
       : null;
 
-      // Audio Guidance
+  const submitReward = async () => {
+    try {
+      const result = await completeActivityReward({
+        completionId: completionIdRef.current,
+        activityName: `Cognitive - ${activities[selectedActivity].title}`,
+        score,
+        totalQuestions: activities[selectedActivity].questions.length,
+      });
+
+      setRewardResult(result);
+      setRewardError("");
+    } catch (error) {
+      console.error("Failed to submit reward:", error);
+      setRewardError("Unable to save your stars. Please try again later.");
+    }
+  };
+
+  // Audio Guidance
   const speakQuestion = () => {
     if (!currentQuestion?.question) return;
 
@@ -122,11 +143,14 @@ function CognitivePages() {
 
   const startActivity = (index) => {
     setSelectedActivity(index);
+    completionIdRef.current = crypto.randomUUID();
     setQuestionIndex(0);
     setSelectedAnswer("");
     setFeedback("");
     setScore(0);
     setFinished(false);
+    setRewardResult(null);
+    setRewardError("");
   };
 
   const checkAnswer = () => {
@@ -149,6 +173,7 @@ function CognitivePages() {
       setFeedback("");
     } else {
       setFinished(true);
+      submitReward();
     }
   };
 
@@ -217,6 +242,16 @@ function CognitivePages() {
               Your Score: {score} /{" "}
               {activities[selectedActivity].questions.length}
             </h2>
+            {rewardResult ? (
+              <>
+                <h2>⭐ You Earned {rewardResult.reward.stars} Stars!</h2>
+                <p>Total Stars: {rewardResult.totalStars}</p>
+              </>
+            ) : rewardError ? (
+              <p>{rewardError}</p>
+            ) : (
+              <p>Saving your rewards...</p>
+            )}
 
             <button onClick={() => startActivity(selectedActivity)}>
               Play Again
@@ -247,11 +282,11 @@ function CognitivePages() {
             <h2>{currentQuestion.question}</h2>
 
             <button
-             className="communication-audio-button"
-                onClick={speakQuestion}
-                >
-             🔊 Listen to Question
-                </button>
+              className="communication-audio-button"
+              onClick={speakQuestion}
+            >
+              🔊 Listen to Question
+            </button>
 
             <div className="cognitive-options">
               {currentQuestion.options.map((option) => (
@@ -300,7 +335,7 @@ function CognitivePages() {
                 onClick={nextQuestion}
               >
                 {questionIndex ===
-                activities[selectedActivity].questions.length - 1
+                  activities[selectedActivity].questions.length - 1
                   ? "See My Score"
                   : "Next Question"}
               </button>

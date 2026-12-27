@@ -1,7 +1,8 @@
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./NumeracyPages.css";
+import { completeActivityReward } from "../../services/rewardService";
 
 import numeracyIcon from "../../assets/cate2.png";
 import countImage from "../../assets/N1.png";
@@ -50,18 +51,40 @@ function NumeracyPages() {
   const [feedback, setFeedback] = useState("");
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+  const completionIdRef = useRef(crypto.randomUUID());
+  const [rewardResult, setRewardResult] = useState(null);
+  const [rewardError, setRewardError] = useState("");
 
   const startActivity = (activity) => {
     window.speechSynthesis?.cancel();
     setSelectedActivity(activity);
+    completionIdRef.current = crypto.randomUUID();
     setQuestionIndex(0);
     setSelectedAnswer("");
     setFeedback("");
     setScore(0);
     setFinished(false);
+    setRewardResult(null);
+    setRewardError("");
   };
 
   const currentQuestion = selectedActivity?.questions[questionIndex];
+  const submitReward = async () => {
+    try {
+      const result = await completeActivityReward({
+        completionId: completionIdRef.current,
+        activityName: `Numeracy - ${selectedActivity.title}`,
+        score,
+        totalQuestions: selectedActivity.questions.length,
+      });
+
+      setRewardResult(result);
+      setRewardError("");
+    } catch (error) {
+      console.error("Failed to submit reward:", error);
+      setRewardError("Unable to save your stars. Please try again later.");
+    }
+  };
 
   // Audio Guidance
   const speakQuestion = () => {
@@ -102,6 +125,7 @@ function NumeracyPages() {
       setFeedback("");
     } else {
       setFinished(true);
+      submitReward();
     }
   };
 
@@ -161,6 +185,16 @@ function NumeracyPages() {
             <h1>Activity Completed!</h1>
             <p>Well done! You have finished this activity.</p>
             <h2>Your Score: {score} / 3</h2>
+            {rewardResult ? (
+              <>
+                <h2>⭐ You Earned {rewardResult.reward.stars} Stars!</h2>
+                <p>Total Stars: {rewardResult.totalStars}</p>
+              </>
+            ) : rewardError ? (
+              <p>{rewardError}</p>
+            ) : (
+              <p>Saving your rewards...</p>
+            )}
             <button onClick={() => startActivity(selectedActivity)}>
               Play Again
             </button>

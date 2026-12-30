@@ -63,6 +63,7 @@ export async function apiRequest(path, options = {}) {
       data?.error || `Request failed (${response.status} ${response.statusText})`;
     const error = new Error(message);
     error.status = response.status;
+    error.data = data;
     throw error;
   }
 

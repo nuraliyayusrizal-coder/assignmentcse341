@@ -26,6 +26,15 @@ function PictureLogin() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  // Per-student lockout countdown in seconds (synced with server HTTP 429)
+  const [lockoutMap, setLockoutMap] = useState({});
+
+  const lockoutSecondsLeft = selectedStudent
+    ? lockoutMap[selectedStudent.id] || 0
+    : 0;
+  const isLocked = lockoutSecondsLeft > 0;
+  const hasAnyLockout = Object.values(lockoutMap).some((sec) => sec > 0);
+
   useEffect(() => {
     let active = true;
     listStudentAvatars()
@@ -43,16 +52,45 @@ function PictureLogin() {
     };
   }, []);
 
+  // Tick every second while any student is in cooldown
+  useEffect(() => {
+    if (!hasAnyLockout) return undefined;
+    const timer = setInterval(() => {
+      setLockoutMap((prev) => {
+        const next = {};
+        let changed = false;
+        for (const [id, sec] of Object.entries(prev)) {
+          if (sec > 1) {
+            next[id] = sec - 1;
+            changed = true;
+          } else if (sec === 1) {
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [hasAnyLockout]);
+
   const handleSelectStudent = (student) => {
     playTapSound(audioEnabled);
-    speakText(`Hello ${student.name}! Please tap your 4 numbers.`, audioEnabled);
+    const secondsLeft = lockoutMap[student.id] || 0;
+    if (secondsLeft > 0) {
+      speakText(
+        `Let's take a short break. Please wait ${secondsLeft} seconds.`,
+        audioEnabled
+      );
+    } else {
+      speakText(`Hello ${student.name}! Please tap your 4 numbers.`, audioEnabled);
+    }
     setSelectedStudent(student);
     setPin("");
     setError("");
   };
 
   const handleVerifyPin = async (enteredPin) => {
-    if (!selectedStudent || submitting) return;
+    if (!selectedStudent || submitting || isLocked) return;
     setSubmitting(true);
     setError("");
     try {
@@ -62,8 +100,21 @@ function PictureLogin() {
       navigate("/dashboard", { replace: true });
     } catch (err) {
       playErrorSound(audioEnabled);
-      speakText("Oops! Try your numbers again.", audioEnabled);
-      setError(err.message || "Wrong PIN. Please try again.");
+      const retrySec = Number(err.data?.retryAfterSeconds || 0);
+      const serverLocked = Boolean(err.status === 429 || err.data?.locked);
+
+      if (serverLocked && retrySec > 0) {
+        setLockoutMap((prev) => ({ ...prev, [selectedStudent.id]: retrySec }));
+        setError("");
+        speakText(
+          `Oops! Too many wrong tries. Let's take a ${retrySec} second break.`,
+          audioEnabled
+        );
+      } else {
+        const msg = err.message || "Wrong PIN. Please try again.";
+        speakText(msg, audioEnabled);
+        setError(msg);
+      }
       setPin("");
     } finally {
       setSubmitting(false);
@@ -71,7 +122,7 @@ function PictureLogin() {
   };
 
   const handleDigit = (digit) => {
-    if (submitting || pin.length >= 4) return;
+    if (submitting || isLocked || pin.length >= 4) return;
     playTapSound(audioEnabled);
     const nextPin = pin + digit;
     setPin(nextPin);
@@ -82,14 +133,14 @@ function PictureLogin() {
   };
 
   const handleBackspace = () => {
-    if (submitting || pin.length === 0) return;
+    if (submitting || isLocked || pin.length === 0) return;
     playTapSound(audioEnabled);
     setPin((prev) => prev.slice(0, -1));
     setError("");
   };
 
   const handleClear = () => {
-    if (submitting) return;
+    if (submitting || isLocked) return;
     playTapSound(audioEnabled);
     setPin("");
     setError("");
@@ -177,7 +228,9 @@ function PictureLogin() {
               className="speak-btn"
               onClick={() =>
                 speakText(
-                  `Hello ${selectedStudent.name}! Tap your 4 secret numbers to start learning.`,
+                  isLocked
+                    ? `Let's take a short break. Please wait ${lockoutSecondsLeft} seconds.`
+                    : `Hello ${selectedStudent.name}! Tap your 4 secret numbers to start learning.`,
                   true
                 )
               }
@@ -194,7 +247,22 @@ function PictureLogin() {
               ))}
             </div>
 
-            {error && (
+            {isLocked && (
+              <div className="pin-lockout-box" role="alert">
+                <span className="lockout-icon" aria-hidden="true">
+                  ⏳
+                </span>
+                <div>
+                  <strong>Let&apos;s take a short break!</strong>
+                  <p>
+                    Too many wrong tries. Try again in{" "}
+                    <span className="lockout-timer">{lockoutSecondsLeft}s</span>
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {!isLocked && error && (
               <div className="auth-error-box pin-error" role="alert">
                 {error}
               </div>
@@ -206,7 +274,7 @@ function PictureLogin() {
                   key={digit}
                   type="button"
                   className="pin-key"
-                  disabled={submitting}
+                  disabled={submitting || isLocked}
                   onClick={() => handleDigit(digit)}
                 >
                   {digit}
@@ -215,7 +283,7 @@ function PictureLogin() {
               <button
                 type="button"
                 className="pin-key action clear"
-                disabled={submitting || pin.length === 0}
+                disabled={submitting || isLocked || pin.length === 0}
                 onClick={handleClear}
               >
                 Clear
@@ -223,7 +291,7 @@ function PictureLogin() {
               <button
                 type="button"
                 className="pin-key"
-                disabled={submitting}
+                disabled={submitting || isLocked}
                 onClick={() => handleDigit("0")}
               >
                 0
@@ -231,7 +299,7 @@ function PictureLogin() {
               <button
                 type="button"
                 className="pin-key action"
-                disabled={submitting || pin.length === 0}
+                disabled={submitting || isLocked || pin.length === 0}
                 onClick={handleBackspace}
                 aria-label="Delete last number"
               >

@@ -106,6 +106,21 @@
   padding: 10px 14px;
 }
 
+.student-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.filter-select {
+  width: auto;
+  min-width: 210px;
+  padding: 9px 12px;
+  font-size: 0.9rem;
+}
+
 .table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -173,6 +188,61 @@
 .role-tag.teacher {
   background: #dceeff;
   color: #1f5596;
+}
+
+.role-tag.student {
+  background: #ffe7f1;
+  color: #9e2d67;
+}
+
+.role-tag.unknown {
+  background: #eceaf2;
+  color: #5e5a6b;
+}
+
+.log-time {
+  white-space: nowrap;
+  font-size: 0.85rem;
+  color: #5e4e80;
+}
+
+.log-sub-email {
+  font-size: 0.78rem;
+  color: #77649c;
+}
+
+.log-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.log-badge.LOGIN_SUCCESS {
+  background: #dff6e8;
+  color: #1e6e3e;
+}
+
+.log-badge.LOGIN_FAILED {
+  background: #fff2cc;
+  color: #7a5700;
+}
+
+.log-badge.PIN_LOCKED {
+  background: #ffe0e0;
+  color: #9c2020;
+}
+
+.log-badge.LOGOUT {
+  background: #eee7ff;
+  color: #523494;
+}
+
+.log-badge.IDLE_LOGOUT {
+  background: #e3ecf7;
+  color: #2f517a;
 }
 
 .row-actions {

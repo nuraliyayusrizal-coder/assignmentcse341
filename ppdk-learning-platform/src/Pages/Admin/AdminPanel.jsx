@@ -8,10 +8,39 @@ import {
   deleteStudent,
   getAllStaff,
   getAllStudents,
+  getLoginLogs,
+  resetStaffPassword,
   resetStudentPin,
   updateStaffProfile,
   updateStudent,
 } from "../../services/userService";
+
+const EVENT_LABELS = {
+  LOGIN_SUCCESS: "Login Success",
+  LOGIN_FAILED: "Failed Login",
+  PIN_LOCKED: "PIN Locked",
+  LOGOUT: "Log Out",
+  IDLE_LOGOUT: "Idle Auto-Logout",
+};
+
+function formatLogTime(iso) {
+  if (!iso) return "—";
+  try {
+    return new Date(iso).toLocaleString();
+  } catch {
+    return iso;
+  }
+}
+
+function toLocalDateKey(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
 import {
   LEARNING_PREFERENCE_OPTIONS,
   SPECIAL_NEED_OPTIONS,
@@ -33,20 +62,38 @@ const EMPTY_STUDENT_FORM = {
 const EMPTY_STAFF_FORM = {
   staffCode: "",
   name: "",
+  displayName: "",
   email: "",
   role: "teacher",
   password: "",
   isActive: true,
 };
 
+function getNextCode(prefix, rows, key) {
+  const regex = new RegExp(`^${prefix}-(\\d+)$`, "i");
+  const maxNum = rows.reduce((max, item) => {
+    const match = String(item?.[key] || "").trim().match(regex);
+    return match ? Math.max(max, Number(match[1])) : max;
+  }, 0);
+  return `${prefix}-${String(maxNum + 1).padStart(3, "0")}`;
+}
+
 function AdminPanel() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
 
-  const [tab, setTab] = useState("students"); // 'students' | 'staff'
+  const [tab, setTab] = useState("students"); // 'students' | 'staff' | 'logs'
   const [students, setStudents] = useState([]);
   const [staff, setStaff] = useState([]);
+  const [logs, setLogs] = useState([]);
+  const [logsError, setLogsError] = useState("");
+  const [logsLoading, setLogsLoading] = useState(false);
   const [search, setSearch] = useState("");
+  const [supportFilter, setSupportFilter] = useState("all");
+  const [preferenceFilter, setPreferenceFilter] = useState("all");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [eventFilter, setEventFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [banner, setBanner] = useState({ type: "", text: "" });
 
@@ -59,12 +106,29 @@ function AdminPanel() {
   const [pinTarget, setPinTarget] = useState(null);
   const [newPin, setNewPin] = useState("");
 
+  // Staff password reset modal
+  const [pwTarget, setPwTarget] = useState(null);
+  const [newStaffPassword, setNewStaffPassword] = useState("");
+
   // Staff form modal
   const [staffModalOpen, setStaffModalOpen] = useState(false);
   const [editingStaffId, setEditingStaffId] = useState(null);
   const [staffForm, setStaffForm] = useState(EMPTY_STAFF_FORM);
 
   const [saving, setSaving] = useState(false);
+
+  const loadLogs = useCallback(async () => {
+    setLogsLoading(true);
+    setLogsError("");
+    try {
+      const logRows = await getLoginLogs(100);
+      setLogs(logRows);
+    } catch (err) {
+      setLogsError(err.message || "Could not load login logs.");
+    } finally {
+      setLogsLoading(false);
+    }
+  }, []);
 
   const refreshAll = useCallback(async () => {
     setLoading(true);
@@ -98,6 +162,13 @@ function AdminPanel() {
       .finally(() => {
         if (active) setLoading(false);
       });
+    getLoginLogs(100)
+      .then((logRows) => {
+        if (active) setLogs(logRows);
+      })
+      .catch((err) => {
+        if (active) setLogsError(err.message || "Could not load login logs.");
+      });
     return () => {
       active = false;
     };
@@ -108,7 +179,7 @@ function AdminPanel() {
 
   // --- Student actions ---
   const openCreateStudent = () => {
-    const nextCode = `STU-${String(students.length + 1).padStart(3, "0")}`;
+    const nextCode = getNextCode("STU", students, "studentCode");
     setEditingStudentId(null);
     setStudentForm({ ...EMPTY_STUDENT_FORM, studentCode: nextCode });
     setStudentModalOpen(true);
@@ -183,7 +254,8 @@ function AdminPanel() {
     setEditingStaffId(null);
     setStaffForm({
       ...EMPTY_STAFF_FORM,
-      staffCode: `TCH-${String(staff.length + 1).padStart(3, "0")}`,
+      role: "teacher",
+      staffCode: getNextCode("TCH", staff, "staffCode"),
     });
     setStaffModalOpen(true);
   };
@@ -193,6 +265,7 @@ function AdminPanel() {
     setStaffForm({
       staffCode: member.staffCode || "",
       name: member.name,
+      displayName: member.displayName || "",
       email: member.email,
       role: member.role,
       password: "",
@@ -222,6 +295,23 @@ function AdminPanel() {
     }
   };
 
+  const handleResetStaffPassword = async (e) => {
+    e.preventDefault();
+    if (!pwTarget) return;
+    setSaving(true);
+    setBanner({ type: "", text: "" });
+    try {
+      await resetStaffPassword(pwTarget.id, newStaffPassword);
+      showSuccess(`Reset password for ${pwTarget.displayName || pwTarget.name}.`);
+      setPwTarget(null);
+      setNewStaffPassword("");
+    } catch (err) {
+      showError(err.message || "Could not reset password.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleDeleteStaff = async (member) => {
     if (member.id === user?.id) {
       showError("You cannot delete your own active administrator account.");
@@ -245,18 +335,48 @@ function AdminPanel() {
   };
 
   const query = search.trim().toLowerCase();
-  const filteredStudents = students.filter(
-    (s) =>
+  const filteredStudents = students.filter((s) => {
+    const matchesSearch =
+      !query ||
       s.name.toLowerCase().includes(query) ||
-      s.studentCode.toLowerCase().includes(query) ||
-      s.specialNeedType.toLowerCase().includes(query)
-  );
-  const filteredStaff = staff.filter(
-    (s) =>
+      (s.studentCode || "").toLowerCase().includes(query) ||
+      (s.specialNeedType || "").toLowerCase().includes(query) ||
+      (s.learningPreference || "").toLowerCase().includes(query);
+    const matchesSupport =
+      supportFilter === "all" || s.specialNeedType === supportFilter;
+    const matchesPreference =
+      preferenceFilter === "all" || s.learningPreference === preferenceFilter;
+    return matchesSearch && matchesSupport && matchesPreference;
+  });
+  const hasActiveStudentFilters =
+    Boolean(query) || supportFilter !== "all" || preferenceFilter !== "all";
+  const filteredStaff = staff.filter((s) => {
+    const matchesSearch =
+      !query ||
       s.name.toLowerCase().includes(query) ||
+      (s.displayName || "").toLowerCase().includes(query) ||
+      (s.staffCode || "").toLowerCase().includes(query) ||
       s.email.toLowerCase().includes(query) ||
-      s.role.toLowerCase().includes(query)
-  );
+      s.role.toLowerCase().includes(query);
+    const matchesRole = roleFilter === "all" || s.role === roleFilter;
+    return matchesSearch && matchesRole;
+  });
+  const hasActiveStaffFilters = Boolean(query) || roleFilter !== "all";
+
+  const filteredLogs = logs.filter((log) => {
+    const matchesSearch =
+      !query ||
+      (log.userName || "").toLowerCase().includes(query) ||
+      (log.userEmail || "").toLowerCase().includes(query) ||
+      (log.role || "").toLowerCase().includes(query) ||
+      (log.eventType || "").toLowerCase().includes(query) ||
+      (log.details || "").toLowerCase().includes(query);
+    const matchesEvent = eventFilter === "all" || log.eventType === eventFilter;
+    const matchesDate = !dateFilter || toLocalDateKey(log.createdAt) === dateFilter;
+    return matchesSearch && matchesEvent && matchesDate;
+  });
+  const hasActiveLogFilters =
+    Boolean(query) || eventFilter !== "all" || Boolean(dateFilter);
 
   return (
     <div className="staff-page">
@@ -264,7 +384,7 @@ function AdminPanel() {
         <div>
           <h1>Admin User Management</h1>
           <p>
-            Signed in as <strong>{user?.name}</strong> (Administrator)
+            Signed in as <strong>{user?.displayName || user?.name}</strong> (Administrator)
           </p>
         </div>
         <div className="staff-topbar-actions">
@@ -341,13 +461,29 @@ function AdminPanel() {
             >
               Teachers &amp; Admins ({staff.length})
             </button>
+            <button
+              type="button"
+              className={`tab-btn ${tab === "logs" ? "active" : ""}`}
+              onClick={() => {
+                setTab("logs");
+                loadLogs();
+              }}
+            >
+              Login Logs ({logs.length})
+            </button>
           </div>
 
           <div className="admin-toolbar-right">
             <input
               type="search"
               className="auth-input admin-search"
-              placeholder="Search name, ID, email..."
+              placeholder={
+                tab === "students"
+                  ? "Search name or ID..."
+                  : tab === "logs"
+                    ? "Search user, role, event..."
+                    : "Search name, ID, email..."
+              }
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -359,13 +495,22 @@ function AdminPanel() {
               >
                 + Add Student
               </button>
-            ) : (
+            ) : tab === "staff" ? (
               <button
                 type="button"
                 className="ppdk-primary-btn"
                 onClick={openCreateStaff}
               >
                 + Add Staff
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="ppdk-secondary-btn"
+                onClick={loadLogs}
+                disabled={logsLoading}
+              >
+                {logsLoading ? "Refreshing..." : "Refresh Logs"}
               </button>
             )}
           </div>
@@ -374,7 +519,52 @@ function AdminPanel() {
         {loading ? (
           <p className="staff-empty">Loading accounts...</p>
         ) : tab === "students" ? (
-          <div className="table-wrap">
+          <>
+            <div className="student-filters">
+              <select
+                className="auth-input filter-select"
+                aria-label="Filter by support needs"
+                value={supportFilter}
+                onChange={(e) => setSupportFilter(e.target.value)}
+              >
+                <option value="all">All Support Needs</option>
+                {SPECIAL_NEED_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                className="auth-input filter-select"
+                aria-label="Filter by learning preference"
+                value={preferenceFilter}
+                onChange={(e) => setPreferenceFilter(e.target.value)}
+              >
+                <option value="all">All Learning Preferences</option>
+                {LEARNING_PREFERENCE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+
+              {hasActiveStudentFilters && (
+                <button
+                  type="button"
+                  className="row-btn"
+                  onClick={() => {
+                    setSearch("");
+                    setSupportFilter("all");
+                    setPreferenceFilter("all");
+                  }}
+                >
+                  Clear Filters
+                </button>
+              )}
+            </div>
+
+            <div className="table-wrap">
             <table className="admin-table">
               <thead>
                 <tr>
@@ -453,9 +643,37 @@ function AdminPanel() {
                 )}
               </tbody>
             </table>
-          </div>
-        ) : (
-          <div className="table-wrap">
+            </div>
+          </>
+        ) : tab === "staff" ? (
+          <>
+            <div className="student-filters">
+              <select
+                className="auth-input filter-select"
+                aria-label="Filter by staff role"
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value)}
+              >
+                <option value="all">All Roles</option>
+                <option value="teacher">Teacher</option>
+                <option value="admin">Administrator</option>
+              </select>
+
+              {hasActiveStaffFilters && (
+                <button
+                  type="button"
+                  className="row-btn"
+                  onClick={() => {
+                    setSearch("");
+                    setRoleFilter("all");
+                  }}
+                >
+                  Clear Filters
+                </button>
+              )}
+            </div>
+
+            <div className="table-wrap">
             <table className="admin-table">
               <thead>
                 <tr>
@@ -479,6 +697,11 @@ function AdminPanel() {
                     <tr key={member.id}>
                       <td>
                         <strong>{member.name}</strong>
+                        {member.displayName && (
+                          <div className="log-sub-email">
+                            Display: {member.displayName}
+                          </div>
+                        )}
                       </td>
                       <td>{member.staffCode || "—"}</td>
                       <td>{member.email}</td>
@@ -505,6 +728,16 @@ function AdminPanel() {
                           </button>
                           <button
                             type="button"
+                            className="row-btn"
+                            onClick={() => {
+                              setPwTarget(member);
+                              setNewStaffPassword("");
+                            }}
+                          >
+                            Reset Password
+                          </button>
+                          <button
+                            type="button"
                             className="row-btn danger"
                             disabled={member.id === user?.id}
                             onClick={() => handleDeleteStaff(member)}
@@ -518,7 +751,102 @@ function AdminPanel() {
                 )}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="student-filters">
+              <select
+                className="auth-input filter-select"
+                aria-label="Filter by login event"
+                value={eventFilter}
+                onChange={(e) => setEventFilter(e.target.value)}
+              >
+                <option value="all">All Events</option>
+                {Object.entries(EVENT_LABELS).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+
+              <input
+                type="date"
+                className="auth-input filter-select"
+                aria-label="Filter by date"
+                value={dateFilter}
+                onChange={(e) => setDateFilter(e.target.value)}
+              />
+
+              {hasActiveLogFilters && (
+                <button
+                  type="button"
+                  className="row-btn"
+                  onClick={() => {
+                    setSearch("");
+                    setEventFilter("all");
+                    setDateFilter("");
+                  }}
+                >
+                  Clear Filters
+                </button>
+              )}
+            </div>
+
+            <div className="table-wrap">
+            {logsError ? (
+              <div className="auth-error-box" role="alert">
+                {logsError}
+              </div>
+            ) : logsLoading && logs.length === 0 ? (
+              <p className="staff-empty">Loading login activity...</p>
+            ) : (
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Event</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="table-empty">
+                        No login activity recorded yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredLogs.map((log) => (
+                      <tr key={log.id}>
+                        <td className="log-time">{formatLogTime(log.createdAt)}</td>
+                        <td>
+                          <strong>{log.userName || log.userEmail || "Unknown"}</strong>
+                          {log.userName && log.userEmail && (
+                            <div className="log-sub-email">{log.userEmail}</div>
+                          )}
+                        </td>
+                        <td>
+                          <span className={`role-tag ${log.role}`}>
+                            {log.role}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`log-badge ${log.eventType}`}>
+                            {EVENT_LABELS[log.eventType] || log.eventType}
+                          </span>
+                        </td>
+                        <td>{log.details || "—"}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            )}
+            </div>
+          </>
         )}
       </section>
 
@@ -708,6 +1036,44 @@ function AdminPanel() {
         </div>
       )}
 
+      {/* Reset Staff Password Modal */}
+      {pwTarget && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal-card small">
+            <h2>Reset Password</h2>
+            <p className="staff-hint">
+              Set a new password for{" "}
+              <strong>{pwTarget.displayName || pwTarget.name}</strong> (
+              {pwTarget.email}).
+            </p>
+            <form className="auth-form" onSubmit={handleResetStaffPassword}>
+              <label className="auth-label">New Password (min 8 chars)</label>
+              <input
+                type="password"
+                className="auth-input"
+                minLength={8}
+                placeholder="Enter new password"
+                value={newStaffPassword}
+                onChange={(e) => setNewStaffPassword(e.target.value)}
+                required
+              />
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="ppdk-secondary-btn"
+                  onClick={() => setPwTarget(null)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="ppdk-primary-btn" disabled={saving}>
+                  {saving ? "Updating..." : "Update Password"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Staff Create/Edit Modal */}
       {staffModalOpen && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
@@ -716,6 +1082,30 @@ function AdminPanel() {
             <form className="auth-form" onSubmit={handleSaveStaff}>
               <div className="form-two-col">
                 <div>
+                  <label className="auth-label">Role</label>
+                  <select
+                    className="auth-input"
+                    value={staffForm.role}
+                    onChange={(e) => {
+                      const nextRole = e.target.value;
+                      setStaffForm((p) => ({
+                        ...p,
+                        role: nextRole,
+                        staffCode: editingStaffId
+                          ? p.staffCode
+                          : getNextCode(
+                              nextRole === "admin" ? "ADM" : "TCH",
+                              staff,
+                              "staffCode"
+                            ),
+                      }));
+                    }}
+                  >
+                    <option value="teacher">Teacher</option>
+                    <option value="admin">Administrator</option>
+                  </select>
+                </div>
+                <div>
                   <label className="auth-label">Staff ID</label>
                   <input
                     className="auth-input"
@@ -723,9 +1113,12 @@ function AdminPanel() {
                     onChange={(e) =>
                       setStaffForm((p) => ({ ...p, staffCode: e.target.value }))
                     }
-                    placeholder="TCH-002"
+                    placeholder={staffForm.role === "admin" ? "ADM-002" : "TCH-003"}
                   />
                 </div>
+              </div>
+
+              <div className="form-two-col">
                 <div>
                   <label className="auth-label">Full Name</label>
                   <input
@@ -734,7 +1127,19 @@ function AdminPanel() {
                     onChange={(e) =>
                       setStaffForm((p) => ({ ...p, name: e.target.value }))
                     }
+                    placeholder="e.g. Siti Binti Abdullah"
                     required
+                  />
+                </div>
+                <div>
+                  <label className="auth-label">Display Name (optional)</label>
+                  <input
+                    className="auth-input"
+                    value={staffForm.displayName}
+                    onChange={(e) =>
+                      setStaffForm((p) => ({ ...p, displayName: e.target.value }))
+                    }
+                    placeholder="e.g. Cikgu Siti"
                   />
                 </div>
               </div>
@@ -764,18 +1169,6 @@ function AdminPanel() {
                   />
                 </>
               )}
-
-              <label className="auth-label">Role</label>
-              <select
-                className="auth-input"
-                value={staffForm.role}
-                onChange={(e) =>
-                  setStaffForm((p) => ({ ...p, role: e.target.value }))
-                }
-              >
-                <option value="teacher">Teacher</option>
-                <option value="admin">Administrator</option>
-              </select>
 
               {editingStaffId && (
                 <label className="checkbox-row">

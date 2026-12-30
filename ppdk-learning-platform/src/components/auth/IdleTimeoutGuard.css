@@ -1,0 +1,62 @@
+.idle-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(34, 21, 61, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 2000;
+}
+
+.idle-modal {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border-radius: 28px;
+  padding: 32px 28px;
+  text-align: center;
+  color: #49347c;
+  box-shadow: 0 24px 50px rgba(34, 21, 61, 0.32);
+}
+
+.idle-icon {
+  font-size: 3.2rem;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+
+.idle-modal h2 {
+  margin: 0 0 10px;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #49347c;
+}
+
+.idle-text {
+  margin: 0 0 22px;
+  font-size: 1.02rem;
+  color: #5e4e80;
+  line-height: 1.5;
+}
+
+.idle-countdown {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fff0c2;
+  border: 1.5px solid #ecc65d;
+  color: #6b4b00;
+  font-weight: 800;
+}
+
+.idle-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.idle-stay-btn {
+  padding: 14px 20px;
+  font-size: 1.05rem;
+}

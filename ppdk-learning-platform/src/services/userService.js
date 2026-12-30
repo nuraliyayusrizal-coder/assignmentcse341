@@ -51,6 +51,24 @@ export async function saveStudentAccessibilitySettings(session, settings) {
   }
 }
 
+// --- Self-service Staff Profile & Password (Teacher / Admin) ---
+export async function updateMyProfile(payload) {
+  const body =
+    typeof payload === "string" ? { displayName: payload } : payload;
+  const data = await apiRequest("/users/me/profile", {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
+  return data.user;
+}
+
+export async function changeMyPassword(currentPassword, newPassword) {
+  await apiRequest("/users/me/password", {
+    method: "PATCH",
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+}
+
 // --- Staff (Teachers & Admins) ---
 export async function getAllStaff() {
   const data = await apiRequest("/users/staff");
@@ -73,8 +91,21 @@ export async function updateStaffProfile(staffId, payload) {
   return data.staff;
 }
 
+export async function resetStaffPassword(staffId, newPassword) {
+  await apiRequest(`/users/staff/${staffId}/password`, {
+    method: "PATCH",
+    body: JSON.stringify({ password: newPassword }),
+  });
+}
+
 export async function deleteStaffProfile(staffId) {
   await apiRequest(`/users/staff/${staffId}`, {
     method: "DELETE",
   });
+}
+
+// --- Login Activity Logs (Admin-only) ---
+export async function getLoginLogs(limit = 100) {
+  const data = await apiRequest(`/users/login-logs?limit=${limit}`);
+  return data.logs || [];
 }

@@ -40,7 +40,7 @@ function TeacherDashboard() {
         <div>
           <h1>Teacher Dashboard</h1>
           <p>
-            Welcome, <strong>{user?.name}</strong> ({user?.email})
+            Welcome, <strong>{user?.displayName || user?.name}</strong> ({user?.email})
           </p>
         </div>
         <div className="staff-topbar-actions">
@@ -119,6 +119,25 @@ function TeacherDashboard() {
           </div>
         )}
       </section>
+
+      <div className="teacher-bottom-grid">
+        <section className="staff-panel question-link-panel">
+          <div className="q-panel-icon" aria-hidden="true">
+            📝
+          </div>
+          <h2>Learning Questions</h2>
+          <p className="staff-hint">
+            Add, edit, or remove quiz questions across all 6 learning categories.
+          </p>
+          <button
+            type="button"
+            className="ppdk-primary-btn full"
+            onClick={() => navigate("/teacher/questions")}
+          >
+            Manage Questions →
+          </button>
+        </section>
+      </div>
     </div>
   );
 }

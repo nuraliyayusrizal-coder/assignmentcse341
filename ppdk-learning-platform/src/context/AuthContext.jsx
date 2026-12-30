@@ -7,7 +7,10 @@ import {
   restoreSession,
   updateStoredSessionUser,
 } from "../services/authService";
-import { saveStudentAccessibilitySettings } from "../services/userService";
+import {
+  saveStudentAccessibilitySettings,
+  updateMyProfile,
+} from "../services/userService";
 import { DEFAULT_ACCESSIBILITY_SETTINGS } from "../constants/avatars";
 
 const AuthContext = createContext(null);
@@ -67,8 +70,8 @@ export function AuthProvider({ children }) {
     return nextSession;
   }, []);
 
-  const logout = useCallback(async () => {
-    await logoutSession();
+  const logout = useCallback(async (reason = "manual") => {
+    await logoutSession(reason);
     setSession(null);
   }, []);
 
@@ -92,6 +95,20 @@ export function AuthProvider({ children }) {
     [session]
   );
 
+  const updateStaffProfile = useCallback(async (payload) => {
+    const updatedUser = await updateMyProfile(payload);
+    const updatedSession = updateStoredSessionUser((prev) => ({
+      ...prev,
+      ...updatedUser,
+      lastLoginAt: prev?.lastLoginAt,
+      accessibilitySettings: prev?.accessibilitySettings,
+    }));
+    if (updatedSession) {
+      setSession(updatedSession);
+    }
+    return updatedUser;
+  }, []);
+
   const value = {
     session,
     user: session?.user || null,
@@ -105,6 +122,7 @@ export function AuthProvider({ children }) {
     loginStaff,
     logout,
     updateAccessibility,
+    updateStaffProfile,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -168,6 +168,45 @@
   margin-bottom: 16px;
 }
 
+.pin-lockout-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: left;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #fff6db;
+  border: 2px solid #f0c95c;
+  color: #6b4c00;
+}
+
+.lockout-icon {
+  font-size: 2rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.pin-lockout-box strong {
+  display: block;
+  font-size: 1rem;
+}
+
+.pin-lockout-box p {
+  margin: 2px 0 0;
+  font-size: 0.92rem;
+}
+
+.lockout-timer {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #ffe399;
+  font-weight: 800;
+  color: #4f3700;
+}
+
 .pin-pad {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

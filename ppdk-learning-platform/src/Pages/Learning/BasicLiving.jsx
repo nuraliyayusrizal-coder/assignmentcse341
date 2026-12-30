@@ -1,11 +1,12 @@
 ﻿
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./BasicLiving.css";
 import { completeActivityReward } from "../../services/rewardService";
 import { useAuth } from "../../context/AuthContext";
 import { playActivityAudio } from "../../utils/activityAudio";
 import RewardCelebration from "../../components/rewards/RewardCelebration";
+import { getLearningQuestions } from "../../services/learningActivityService";
 
 import basicLivingIcon from "../../assets/cate5.png";
 import personalHygieneImage from "../../assets/Basic1.png";
@@ -13,90 +14,36 @@ import dailyRoutineImage from "../../assets/Basic2.png";
 import householdChoresImage from "../../assets/Basic3.png";
 
 function BasicLiving() {
-  
   const { accessibilitySettings } = useAuth();
   const audioEnabled = accessibilitySettings.audioCues;
-const navigate = useNavigate();
+  const navigate = useNavigate();
 
-  const activities = [
+  // Store activities retrieved from Supabase
+  const [activities, setActivities] = useState([]);
+
+  // Track loading status and fetching errors
+  const [loadingQuestions, setLoadingQuestions] = useState(true);
+  const [questionError, setQuestionError] = useState("");
+
+  // Define Basic Living activities and their display information
+  const activityDefinitions = [
     {
+      activityName: "Personal Hygiene",
       title: "Personal Hygiene",
       description: "Learn how to keep your body clean and healthy!",
       image: personalHygieneImage,
-      questions: [
-        {
-          question: "What do we use to brush our teeth?",
-          visual: "🪥",
-          options: ["Soap", "Toothbrush", "Towel"],
-          answer: "Toothbrush",
-        },
-        {
-          question: "What do we use to wash our hands?",
-          visual: "🧼",
-          options: ["Soap", "Pencil", "Spoon"],
-          answer: "Soap",
-        },
-        {
-          question: "What do we use to dry our body?",
-          visual: "🛁",
-          options: ["Book", "Plate", "Towel"],
-          answer: "Towel",
-        },
-      ],
     },
     {
+      activityName: "Daily Routine",
       title: "Daily Routine",
       description: "Learn about the activities we do every day!",
       image: dailyRoutineImage,
-      questions: [
-        {
-          question: "What should we do after waking up?",
-          visual: "🌞",
-          options: ["Brush our teeth", "Go to sleep", "Play games"],
-          answer: "Brush our teeth",
-        },
-        {
-          question: "What do we eat in the morning?",
-          visual: "🍞",
-          options: ["Dinner", "Breakfast", "Supper"],
-          answer: "Breakfast",
-        },
-        {
-          question: "What should we do at night?",
-          visual: "🌙",
-          options: ["Go to school", "Eat breakfast", "Go to sleep"],
-          answer: "Go to sleep",
-        },
-      ],
     },
     {
+      activityName: "Household Chores",
       title: "Household Chores",
       description: "Discover how to help keep our house clean!",
       image: householdChoresImage,
-      questions: [
-        {
-          question: "What do we use to sweep the floor?",
-          visual: "🧹",
-          options: ["Broom", "Pillow", "Cup"],
-          answer: "Broom",
-        },
-        {
-          question: "Where should we put dirty clothes?",
-          visual: "🧺",
-          options: ["Fridge", "Laundry basket", "Table"],
-          answer: "Laundry basket",
-        },
-        {
-          question: "What should we do after playing with toys?",
-          visual: "🧸",
-          options: [
-            "Leave them outside",
-            "Throw them away",
-            "Put them away",
-          ],
-          answer: "Put them away",
-        },
-      ],
     },
   ];
 
@@ -110,6 +57,87 @@ const navigate = useNavigate();
   const [rewardResult, setRewardResult] = useState(null);
   const [rewardError, setRewardError] = useState("");
 
+  // Fetch Basic Living questions from Supabase
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchBasicLivingQuestions = async () => {
+      try {
+        setLoadingQuestions(true);
+        setQuestionError("");
+
+        // Get all questions from the backend API
+        const allQuestions = await getLearningQuestions();
+
+        // Filter questions for Basic Living category only
+        const basicLivingQuestions = allQuestions.filter(
+          (question) => question.category === "Basic Living"
+        );
+
+        // Organise questions according to each activity
+        const loadedActivities = activityDefinitions
+          .map((activity) => {
+            const activityQuestions = basicLivingQuestions
+              .filter(
+                (question) =>
+                  question.activity_name === activity.activityName
+              )
+              .map((question) => ({
+                id: question.id,
+                question: question.question,
+                options: [
+                  question.option_a,
+                  question.option_b,
+                  question.option_c,
+                ].filter(Boolean),
+                answer: question.correct_answer,
+              }));
+
+            return {
+              ...activity,
+              questions: activityQuestions,
+            };
+          })
+          .filter((activity) => activity.questions.length > 0);
+
+        console.log(
+          "Loaded Basic Living activities:",
+          loadedActivities
+        );
+
+        if (isMounted) {
+          setActivities(loadedActivities);
+        }
+      } catch (error) {
+        console.error(
+          "Failed to fetch Basic Living questions:",
+          error
+        );
+
+        if (isMounted) {
+          setQuestionError(
+            error.message || "Failed to load Basic Living questions."
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingQuestions(false);
+        }
+      }
+    };
+
+    fetchBasicLivingQuestions();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Get the current question from the selected activity
+  const currentQuestion =
+    selectedActivity?.questions?.[questionIndex] || null;
+
+  // Start selected activity
   const startActivity = (activity) => {
     setSelectedActivity(activity);
     completionIdRef.current = crypto.randomUUID();
@@ -122,7 +150,7 @@ const navigate = useNavigate();
     setRewardError("");
   };
 
-  const currentQuestion = selectedActivity?.questions[questionIndex];
+  // Submit activity reward
   const submitReward = async () => {
     try {
       const result = await completeActivityReward({
@@ -159,8 +187,9 @@ const navigate = useNavigate();
     }
   };
 
+  // Check selected answer
   const checkAnswer = () => {
-    if (!selectedAnswer || feedback) return;
+    if (!selectedAnswer || feedback || !currentQuestion) return;
 
     if (selectedAnswer === currentQuestion.answer) {
       setFeedback("Correct! Great job! 🎉");
@@ -172,8 +201,11 @@ const navigate = useNavigate();
     }
   };
 
+  // Move to next question
   const nextQuestion = () => {
-    if (questionIndex < selectedActivity.questions.length - 1) {
+    const totalQuestions = selectedActivity.questions.length;
+
+    if (questionIndex < totalQuestions - 1) {
       setQuestionIndex((previous) => previous + 1);
       setSelectedAnswer("");
       setFeedback("");
@@ -184,6 +216,7 @@ const navigate = useNavigate();
     }
   };
 
+  // Return to activity selection
   const backToActivities = () => {
     setSelectedActivity(null);
     setQuestionIndex(0);
@@ -195,7 +228,6 @@ const navigate = useNavigate();
 
   return (
     <div className="basicliving-page">
-
       <header className="basicliving-header">
         <h2>PPDK Learning World</h2>
         <span>Basic Living Skills</span>
@@ -220,25 +252,33 @@ const navigate = useNavigate();
           <section className="basicliving-activities">
             <h2>Choose Your Activity</h2>
 
-            <div className="basicliving-grid">
-              {activities.map((activity) => (
-                <button
-                  className="basicliving-card"
-                  key={activity.title}
-                  onClick={() => startActivity(activity)}
-                >
-                  <img
-                    src={activity.image}
-                    alt={activity.title}
-                    className="basicliving-card-image"
-                  />
+            {loadingQuestions ? (
+              <p>Loading Basic Living activities...</p>
+            ) : questionError ? (
+              <p>{questionError}</p>
+            ) : activities.length === 0 ? (
+              <p>No Basic Living activities available at the moment.</p>
+            ) : (
+              <div className="basicliving-grid">
+                {activities.map((activity) => (
+                  <button
+                    className="basicliving-card"
+                    key={activity.title}
+                    onClick={() => startActivity(activity)}
+                  >
+                    <img
+                      src={activity.image}
+                      alt={activity.title}
+                      className="basicliving-card-image"
+                    />
 
-                  <h3>{activity.title}</h3>
-                  <p>{activity.description}</p>
-                  <span>Start Activity →</span>
-                </button>
-              ))}
-            </div>
+                    <h3>{activity.title}</h3>
+                    <p>{activity.description}</p>
+                    <span>Start Activity →</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </section>
         </>
       ) : finished ? (
@@ -253,8 +293,10 @@ const navigate = useNavigate();
             </p>
 
             <h2>
-              Your Score: {score} / {selectedActivity.questions.length}
+              Your Score: {score} /{" "}
+              {selectedActivity.questions.length}
             </h2>
+
             {rewardResult ? (
               <RewardCelebration
                 stars={rewardResult.reward.stars}
@@ -278,9 +320,8 @@ const navigate = useNavigate();
             </button>
           </div>
         </section>
-      ) : (
+      ) : currentQuestion ? (
         <section className="basicliving-game">
-
           <h2>{selectedActivity.title}</h2>
 
           <p className="basicliving-progress">
@@ -289,12 +330,6 @@ const navigate = useNavigate();
           </p>
 
           <div className="basicliving-question-card">
-
-            <div className="basicliving-visual">
-              {currentQuestion.visual}
-            </div>
-
-
             <h2>{currentQuestion.question}</h2>
 
             <button
@@ -340,7 +375,8 @@ const navigate = useNavigate();
                 className="basicliving-action"
                 onClick={nextQuestion}
               >
-                {questionIndex === selectedActivity.questions.length - 1
+                {questionIndex ===
+                selectedActivity.questions.length - 1
                   ? "See My Score"
                   : "Next Question"}
               </button>
@@ -357,12 +393,10 @@ const navigate = useNavigate();
           >
             Back to Activities
           </button>
-
         </section>
-      )}
+      ) : null}
     </div>
   );
 }
 
 export default BasicLiving;
-

@@ -1,11 +1,12 @@
 ﻿
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./CommunicationPages.css";
 import { completeActivityReward } from "../../services/rewardService";
 import { useAuth } from "../../context/AuthContext";
 import { playActivityAudio } from "../../utils/activityAudio";
 import RewardCelebration from "../../components/rewards/RewardCelebration";
+import { getLearningQuestions } from "../../services/learningActivityService";
 
 import communicationIcon from "../../assets/cate4.png";
 import whatToSayIcon from "../../assets/_com1.png";
@@ -13,89 +14,36 @@ import feelingsIcon from "../../assets/_com2.png";
 import instructionsIcon from "../../assets/_com3.png";
 
 function CommunicationPages() {
-  
   const { accessibilitySettings } = useAuth();
   const audioEnabled = accessibilitySettings.audioCues;
-const navigate = useNavigate();
+  const navigate = useNavigate();
 
-  const activities = [
+  // Store activities retrieved from Supabase
+  const [activities, setActivities] = useState([]);
+
+  // Track loading status and fetching errors
+  const [loadingQuestions, setLoadingQuestions] = useState(true);
+  const [questionError, setQuestionError] = useState("");
+
+  // Define Communication activities and their display information
+  const activityDefinitions = [
     {
+      activityName: "What Should I Say?",
       title: "What Should I Say?",
       description: "Let's learn the right words!",
       image: whatToSayIcon,
-      questions: [
-        {
-          question: "When you meet your teacher, what should you say?",
-          visual: "👩‍🏫",
-          options: ["Goodbye", "Hello", "Sorry"],
-          answer: "Hello",
-        },
-        {
-          question: "When someone gives you a gift, what should you say?",
-          visual: "🎁",
-          options: ["Thank you", "No", "Stop"],
-          answer: "Thank you",
-        },
-        {
-          question: "When you need help, what should you say?",
-          visual: "🙋",
-          options: ["Goodbye", "Help me, please", "Go away"],
-          answer: "Help me, please",
-        },
-      ],
     },
     {
+      activityName: "How Do You Feel?",
       title: "How Do You Feel?",
       description: "Let's learn about feelings!",
       image: feelingsIcon,
-      questions: [
-        {
-          question: "You receive your favourite toy. How do you feel?",
-          visual: "🧸",
-          options: ["Happy", "Sad", "Angry"],
-          answer: "Happy",
-        },
-        {
-          question: "You lose your favourite pencil. How do you feel?",
-          visual: "✏️",
-          options: ["Happy", "Sad", "Excited"],
-          answer: "Sad",
-        },
-        {
-          question: "Your friend takes your toy without asking. How do you feel?",
-          visual: "🧩",
-          options: ["Happy", "Angry", "Sleepy"],
-          answer: "Angry",
-        },
-      ],
     },
     {
+      activityName: "Follow the Instructions",
       title: "Follow the Instructions",
       description: "Let's follow simple instructions!",
       image: instructionsIcon,
-      questions: [
-        {
-          question: "What should you do?",
-          visual: "👏",
-          instruction: "Clap your hands",
-          options: ["Clap your hands", "Touch your head", "Wave your hand"],
-          answer: "Clap your hands",
-        },
-        {
-          question: "What should you do?",
-          visual: "🙆",
-          instruction: "Touch your head",
-          options: ["Jump", "Touch your head", "Clap your hands"],
-          answer: "Touch your head",
-        },
-        {
-          question: "What should you do?",
-          visual: "👋",
-          instruction: "Wave your hand",
-          options: ["Sit down", "Touch your head", "Wave your hand"],
-          answer: "Wave your hand",
-        },
-      ],
     },
   ];
 
@@ -109,7 +57,95 @@ const navigate = useNavigate();
   const [rewardResult, setRewardResult] = useState(null);
   const [rewardError, setRewardError] = useState("");
 
-  const currentQuestion = selectedActivity?.questions[questionIndex];
+  // Fetch Communication questions from Supabase
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchCommunicationQuestions = async () => {
+      try {
+        setLoadingQuestions(true);
+        setQuestionError("");
+
+        // Get all questions from the backend API
+        const allQuestions = await getLearningQuestions();
+
+        // Filter questions for Communication category only
+        const communicationQuestions = allQuestions.filter(
+          (question) => question.category === "Communication"
+        );
+
+        // Organise questions according to each activity
+        const loadedActivities = activityDefinitions
+          .map((activity) => {
+            const activityQuestions = communicationQuestions
+              .filter(
+                (question) =>
+                  question.activity_name === activity.activityName
+              )
+              .map((question) => ({
+                id: question.id,
+                question: question.question,
+
+                // Communication visuals are not stored in the current table
+                visual: "",
+
+                
+                instruction:"",
+
+                options: [
+                  question.option_a,
+                  question.option_b,
+                  question.option_c,
+                ].filter(Boolean),
+
+                answer: question.correct_answer,
+              }));
+
+            return {
+              ...activity,
+              questions: activityQuestions,
+            };
+          })
+          .filter((activity) => activity.questions.length > 0);
+
+        console.log(
+          "Loaded Communication activities:",
+          loadedActivities
+        );
+
+        if (isMounted) {
+          setActivities(loadedActivities);
+        }
+      } catch (error) {
+        console.error(
+          "Failed to fetch Communication questions:",
+          error
+        );
+
+        if (isMounted) {
+          setQuestionError(
+            error.message || "Failed to load Communication questions."
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingQuestions(false);
+        }
+      }
+    };
+
+    fetchCommunicationQuestions();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Get the current question from the selected activity
+  const currentQuestion =
+    selectedActivity?.questions?.[questionIndex] || null;
+
+  // Submit activity reward
   const submitReward = async () => {
     try {
       const result = await completeActivityReward({
@@ -145,6 +181,8 @@ const navigate = useNavigate();
       window.speechSynthesis.speak(speech);
     }
   };
+
+  // Start selected activity
   const startActivity = (activity) => {
     setSelectedActivity(activity);
     completionIdRef.current = crypto.randomUUID();
@@ -157,8 +195,9 @@ const navigate = useNavigate();
     setRewardError("");
   };
 
+  // Check selected answer
   const checkAnswer = () => {
-    if (!selectedAnswer || feedback) return;
+    if (!selectedAnswer || feedback || !currentQuestion) return;
 
     if (selectedAnswer === currentQuestion.answer) {
       setFeedback("Correct! Great job! 🎉");
@@ -170,8 +209,11 @@ const navigate = useNavigate();
     }
   };
 
+  // Move to next question
   const nextQuestion = () => {
-    if (questionIndex < selectedActivity.questions.length - 1) {
+    const totalQuestions = selectedActivity.questions.length;
+
+    if (questionIndex < totalQuestions - 1) {
       setQuestionIndex((previous) => previous + 1);
       setSelectedAnswer("");
       setFeedback("");
@@ -182,6 +224,7 @@ const navigate = useNavigate();
     }
   };
 
+  // Return to activity selection
   const backToActivities = () => {
     setSelectedActivity(null);
     setQuestionIndex(0);
@@ -217,24 +260,32 @@ const navigate = useNavigate();
           <section className="communication-activities">
             <h2>Choose Your Activity</h2>
 
-            <div className="communication-grid">
-              {activities.map((activity) => (
-                <button
-                  className="communication-card"
-                  key={activity.title}
-                  onClick={() => startActivity(activity)}
-                >
-                  <img
-                    src={activity.image}
-                    alt={activity.title}
-                    className="communication-card-image"
-                  />
-                  <h3>{activity.title}</h3>
-                  <p>{activity.description}</p>
-                  <span>Start Activity →</span>
-                </button>
-              ))}
-            </div>
+            {loadingQuestions ? (
+              <p>Loading Communication activities...</p>
+            ) : questionError ? (
+              <p>{questionError}</p>
+            ) : activities.length === 0 ? (
+              <p>No Communication activities available at the moment.</p>
+            ) : (
+              <div className="communication-grid">
+                {activities.map((activity) => (
+                  <button
+                    className="communication-card"
+                    key={activity.title}
+                    onClick={() => startActivity(activity)}
+                  >
+                    <img
+                      src={activity.image}
+                      alt={activity.title}
+                      className="communication-card-image"
+                    />
+                    <h3>{activity.title}</h3>
+                    <p>{activity.description}</p>
+                    <span>Start Activity →</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </section>
         </>
       ) : finished ? (
@@ -243,7 +294,12 @@ const navigate = useNavigate();
             <div className="communication-result-icon">🏆</div>
             <h1>Activity Completed!</h1>
             <p>Well done! You have finished this activity.</p>
-            <h2>Your Score: {score} / 3</h2>
+
+            <h2>
+              Your Score: {score} /{" "}
+              {selectedActivity.questions.length}
+            </h2>
+
             {rewardResult ? (
               <RewardCelebration
                 stars={rewardResult.reward.stars}
@@ -267,18 +323,21 @@ const navigate = useNavigate();
             </button>
           </div>
         </section>
-      ) : (
+      ) : currentQuestion ? (
         <section className="communication-game">
           <h2>{selectedActivity.title}</h2>
 
           <p className="communication-progress">
-            Question {questionIndex + 1} of 3
+            Question {questionIndex + 1} of{" "}
+            {selectedActivity.questions.length}
           </p>
 
           <div className="communication-question-card">
-            <div className="communication-visual">
-              {currentQuestion.visual}
-            </div>
+            {currentQuestion.visual && (
+              <div className="communication-visual">
+                {currentQuestion.visual}
+              </div>
+            )}
 
             {currentQuestion.instruction && (
               <h3>{currentQuestion.instruction}</h3>
@@ -309,7 +368,11 @@ const navigate = useNavigate();
             </div>
 
             {feedback && (
-              <p className={feedback.startsWith("Correct") ? "correct" : "wrong"}>
+              <p
+                className={
+                  feedback.startsWith("Correct") ? "correct" : "wrong"
+                }
+              >
                 {feedback}
               </p>
             )}
@@ -331,7 +394,10 @@ const navigate = useNavigate();
                 className="communication-action"
                 onClick={nextQuestion}
               >
-                {questionIndex === 2 ? "See My Score" : "Next Question"}
+                {questionIndex ===
+                selectedActivity.questions.length - 1
+                  ? "See My Score"
+                  : "Next Question"}
               </button>
             )}
           </div>
@@ -345,10 +411,9 @@ const navigate = useNavigate();
             Back to Activities
           </button>
         </section>
-      )}
+      ) : null}
     </div>
   );
 }
 
 export default CommunicationPages;
-

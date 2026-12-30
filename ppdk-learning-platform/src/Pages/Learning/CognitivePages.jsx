@@ -1,11 +1,12 @@
 ﻿
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect} from "react";
 import { useNavigate } from "react-router-dom";
 import "./CognitivePages.css";
 import { completeActivityReward } from "../../services/rewardService";
 import { useAuth } from "../../context/AuthContext";
 import { playActivityAudio } from "../../utils/activityAudio";
 import RewardCelebration from "../../components/rewards/RewardCelebration";
+import { getLearningQuestions } from "../../services/learningActivityService";
 
 import cognitiveIcon from "../../assets/cate3.png";
 import matchColourImage from "../../assets/C1.png";
@@ -13,86 +14,36 @@ import usedForImage from "../../assets/C2.png";
 import guessShapeImage from "../../assets/C3.png";
 
 function CognitivePages() {
-  
   const { accessibilitySettings } = useAuth();
   const audioEnabled = accessibilitySettings.audioCues;
-const navigate = useNavigate();
+  const navigate = useNavigate();
 
-  const activities = [
+  // Store activities retrieved from Supabase
+  const [activities, setActivities] = useState([]);
+
+  // Track loading status and fetching errors
+  const [loadingQuestions, setLoadingQuestions] = useState(true);
+  const [questionError, setQuestionError] = useState("");
+
+  // Define Cognitive activities and their display information
+  const activityDefinitions = [
     {
+      activityName: "Match the Colour",
       title: "Match the Colour!",
       description: "Choose the correct colour.",
       image: matchColourImage,
-      questions: [
-        {
-          question: "What colour is the apple?",
-          visual: "🍎",
-          options: ["Red", "Blue", "Yellow"],
-          answer: "Red",
-        },
-        {
-          question: "What colour is the banana?",
-          visual: "🍌",
-          options: ["Green", "Yellow", "Pink"],
-          answer: "Yellow",
-        },
-        {
-          question: "What colour is the leaf?",
-          visual: "🍃",
-          options: ["Purple", "Green", "Orange"],
-          answer: "Green",
-        },
-      ],
     },
     {
+      activityName: "What Is It Used For?",
       title: "What Is It Used For?",
       description: "Choose the correct use of an object.",
       image: usedForImage,
-      questions: [
-        {
-          question: "What do we use a toothbrush for?",
-          visual: "🪥",
-          options: ["Brush teeth", "Eat food", "Draw pictures"],
-          answer: "Brush teeth",
-        },
-        {
-          question: "What do we use an umbrella for?",
-          visual: "☂️",
-          options: ["Cut paper", "Stay dry", "Comb hair"],
-          answer: "Stay dry",
-        },
-        {
-          question: "What do we use a spoon for?",
-          visual: "🥄",
-          options: ["Eat food", "Write a letter", "Wash clothes"],
-          answer: "Eat food",
-        },
-      ],
     },
     {
+      activityName: "Guess the Shape",
       title: "Guess the Shape!",
       description: "Look at the shape and choose its name.",
       image: guessShapeImage,
-      questions: [
-        {
-          question: "What shape is this?",
-          visual: "●",
-          options: ["Square", "Circle", "Triangle"],
-          answer: "Circle",
-        },
-        {
-          question: "What shape is this?",
-          visual: "■",
-          options: ["Rectangle", "Star", "Square"],
-          answer: "Square",
-        },
-        {
-          question: "What shape is this?",
-          visual: "▲",
-          options: ["Triangle", "Circle", "Heart"],
-          answer: "Triangle",
-        },
-      ],
     },
   ];
 
@@ -106,10 +57,81 @@ const navigate = useNavigate();
   const [rewardResult, setRewardResult] = useState(null);
   const [rewardError, setRewardError] = useState("");
 
-  const currentQuestion =
-    selectedActivity !== null
-      ? activities[selectedActivity].questions[questionIndex]
-      : null;
+    // Fetch Cognitive questions from Supabase
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchCognitiveQuestions = async () => {
+      try {
+        setLoadingQuestions(true);
+        setQuestionError("");
+
+        // Get all questions from the backend API
+        const allQuestions = await getLearningQuestions();
+
+        // Filter questions for Cognitive category only
+        const cognitiveQuestions = allQuestions.filter(
+          (question) => question.category === "Cognitive"
+        );
+
+        // Organise questions according to each activity
+        const loadedActivities = activityDefinitions
+          .map((activity) => {
+            const activityQuestions = cognitiveQuestions
+              .filter(
+                (question) =>
+                  question.activity_name === activity.activityName
+              )
+              .map((question) => ({
+                id: question.id,
+                question: question.question,
+                options: [
+                  question.option_a,
+                  question.option_b,
+                  question.option_c,
+                ].filter(Boolean),
+                answer: question.correct_answer,
+              }));
+
+            return {
+              ...activity,
+              questions: activityQuestions,
+            };
+          })
+          .filter((activity) => activity.questions.length > 0);
+
+        console.log("Loaded Cognitive activities:", loadedActivities);
+
+        if (isMounted) {
+          setActivities(loadedActivities);
+        }
+      } catch (error) {
+        console.error("Failed to fetch Cognitive questions:", error);
+
+        if (isMounted) {
+          setQuestionError(
+            error.message || "Failed to load Cognitive questions."
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingQuestions(false);
+        }
+      }
+    };
+
+    fetchCognitiveQuestions();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Get the current question from the selected activity
+    const currentQuestion =
+  selectedActivity !== null
+    ? activities[selectedActivity]?.questions?.[questionIndex] || null
+    : null;
 
   const submitReward = async () => {
     try {
@@ -218,29 +240,38 @@ const navigate = useNavigate();
             </div>
           </section>
 
-          <section className="cognitive-activities">
+                  <section className="cognitive-activities">
             <h2>Choose Your Activity</h2>
 
-            <div className="cognitive-grid">
-              {activities.map((activity, index) => (
-                <button
-                  className="cognitive-card"
-                  key={activity.title}
-                  onClick={() => startActivity(index)}
-                >
-                  <img
-                    src={activity.image}
-                    alt={activity.title}
-                    className="cognitive-card-image"
-                  />
-                  <h3>{activity.title}</h3>
-                  <p>{activity.description}</p>
-                  <span>Start Activity →</span>
-                </button>
-              ))}
-            </div>
+            {loadingQuestions ? (
+              <p>Loading Cognitive activities...</p>
+            ) : questionError ? (
+              <p>{questionError}</p>
+            ) : activities.length === 0 ? (
+              <p>No Cognitive activities available at the moment.</p>
+            ) : (
+              <div className="cognitive-grid">
+                {activities.map((activity, index) => (
+                  <button
+                    className="cognitive-card"
+                    key={activity.title}
+                    onClick={() => startActivity(index)}
+                  >
+                    <img
+                      src={activity.image}
+                      alt={activity.title}
+                      className="cognitive-card-image"
+                    />
+                    <h3>{activity.title}</h3>
+                    <p>{activity.description}</p>
+                    <span>Start Activity →</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </section>
-        </>
+          </>
+      
       ) : finished ? (
         <section className="cognitive-game">
           <div className="cognitive-result">
@@ -284,9 +315,6 @@ const navigate = useNavigate();
           </p>
 
           <div className="cognitive-question-card">
-            <div className="cognitive-visual">
-              {currentQuestion.visual}
-            </div>
 
             <h2>{currentQuestion.question}</h2>
 

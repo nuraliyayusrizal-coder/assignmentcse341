@@ -1,111 +1,46 @@
 ﻿
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./SocialPages.css";
 import { completeActivityReward } from "../../services/rewardService";
 import { useAuth } from "../../context/AuthContext";
 import { playActivityAudio } from "../../utils/activityAudio";
 import RewardCelebration from "../../components/rewards/RewardCelebration";
+import { getLearningQuestions } from "../../services/learningActivityService";
 
 import emotionsImage from "../../assets/social1.png";
 import friendsImage from "../../assets/social2.png";
 import situationsImage from "../../assets/social3.png";
 
 function SocialPages() {
-  
   const { accessibilitySettings } = useAuth();
   const audioEnabled = accessibilitySettings.audioCues;
-const navigate = useNavigate();
+  const navigate = useNavigate();
 
-  const activities = [
+  const activityDefinitions = [
     {
+      activityName: "Understanding Emotions",
       title: "Understanding Emotions",
       description: "Learn to recognise different feelings and emotions!",
       image: emotionsImage,
-      questions: [
-        {
-          question: "Which face shows happiness?",
-          visual: "😊",
-          options: ["Happy", "Sad", "Angry"],
-          answer: "Happy",
-        },
-        {
-          question: "How do you feel when you lose your favourite toy?",
-          visual: "🧸",
-          options: ["Happy", "Sad", "Excited"],
-          answer: "Sad",
-        },
-        {
-          question: "Which face shows anger?",
-          visual: "😠",
-          options: ["Scared", "Happy", "Angry"],
-          answer: "Angry",
-        },
-      ],
     },
     {
+      activityName: "Making Friends",
       title: "Making Friends",
       description: "Learn how to make friends and play together!",
       image: friendsImage,
-      questions: [
-        {
-          question: "What should you say when meeting a new friend?",
-          visual: "👋",
-          options: ["Hello!", "Go away!", "Be quiet!"],
-          answer: "Hello!",
-        },
-        {
-          question: "Your friend is playing alone. What can you do?",
-          visual: "🧒",
-          options: [
-            "Ignore your friend",
-            "Invite your friend to play",
-            "Take their toys",
-          ],
-          answer: "Invite your friend to play",
-        },
-        {
-          question: "What should you do when playing with friends?",
-          visual: "🧩",
-          options: [
-            "Play together",
-            "Push your friends",
-            "Grab everything",
-          ],
-          answer: "Play together",
-        },
-      ],
     },
     {
+      activityName: "Social Situations",
       title: "Social Situations",
       description: "Choose the right action in everyday situations!",
       image: situationsImage,
-      questions: [
-        {
-          question: "You need help with your homework. What should you do?",
-          visual: "📚",
-          options: [
-            "Ask for help",
-            "Throw your book",
-            "Shout at everyone",
-          ],
-          answer: "Ask for help",
-        },
-        {
-          question: "Someone gives you a gift. What should you say?",
-          visual: "🎁",
-          options: ["Sorry", "Thank you", "Goodbye"],
-          answer: "Thank you",
-        },
-        {
-          question: "You accidentally bump into someone. What should you say?",
-          visual: "🙋",
-          options: ["Sorry", "Go away", "Nothing"],
-          answer: "Sorry",
-        },
-      ],
     },
   ];
+
+  const [activities, setActivities] = useState([]);
+  const [loadingQuestions, setLoadingQuestions] = useState(true);
+  const [questionError, setQuestionError] = useState("");
 
   const [selectedActivity, setSelectedActivity] = useState(null);
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -113,9 +48,69 @@ const navigate = useNavigate();
   const [feedback, setFeedback] = useState("");
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+
   const completionIdRef = useRef(crypto.randomUUID());
   const [rewardResult, setRewardResult] = useState(null);
   const [rewardError, setRewardError] = useState("");
+
+  // Fetch questions from Supabase
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchQuestions = async () => {
+      try {
+        setLoadingQuestions(true);
+        setQuestionError("");
+
+        const allQuestions = await getLearningQuestions();
+
+        const socialQuestions = allQuestions.filter(
+          (question) => question.category === "Social Skills"
+        );
+
+        const updatedActivities = activityDefinitions.map((activity) => ({
+          ...activity,
+          questions: socialQuestions
+            .filter(
+              (question) =>
+                question.activity_name === activity.activityName
+            )
+            .map((question) => ({
+              id: question.id,
+              question: question.question,
+              options: [
+                question.option_a,
+                question.option_b,
+                question.option_c,
+              ].filter(Boolean),
+              answer: question.correct_answer,
+            })),
+        }));
+
+        if (isMounted) {
+          setActivities(updatedActivities);
+        }
+      } catch (error) {
+        console.error("Failed to fetch Social Skills questions:", error);
+
+        if (isMounted) {
+          setQuestionError(
+            "Unable to load questions. Please try again later."
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingQuestions(false);
+        }
+      }
+    };
+
+    fetchQuestions();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const startActivity = (activity) => {
     setSelectedActivity(activity);
@@ -130,7 +125,7 @@ const navigate = useNavigate();
   };
 
   const currentQuestion =
-    selectedActivity?.questions[questionIndex];
+    selectedActivity?.questions?.[questionIndex] || null;
 
   const submitReward = async () => {
     try {
@@ -169,7 +164,7 @@ const navigate = useNavigate();
   };
 
   const checkAnswer = () => {
-    if (!selectedAnswer || feedback) return;
+    if (!selectedAnswer || feedback || !currentQuestion) return;
 
     if (selectedAnswer === currentQuestion.answer) {
       setFeedback("Correct! Great job! 🎉");
@@ -207,7 +202,6 @@ const navigate = useNavigate();
 
   return (
     <div className="social-page">
-
       <header className="social-header">
         <h2>PPDK Learning World</h2>
         <span>Social Skills</span>
@@ -232,27 +226,42 @@ const navigate = useNavigate();
           <section className="social-activities">
             <h2>Choose Your Activity</h2>
 
-            <div className="social-grid">
-              {activities.map((activity) => (
-                <button
-                  className="social-card"
-                  key={activity.title}
-                  onClick={() => startActivity(activity)}
-                >
-                  <img
-                    src={activity.image}
-                    alt={activity.title}
-                    className="social-card-image"
-                  />
+            {loadingQuestions ? (
+              <p>Loading activities...</p>
+            ) : questionError ? (
+              <p>{questionError}</p>
+            ) : activities.every(
+                (activity) => activity.questions.length === 0
+              ) ? (
+              <p>No Social Skills questions available yet.</p>
+            ) : (
+              <div className="social-grid">
+                {activities.map((activity) => (
+                  <button
+                    className="social-card"
+                    key={activity.title}
+                    onClick={() => startActivity(activity)}
+                    disabled={activity.questions.length === 0}
+                  >
+                    <img
+                      src={activity.image}
+                      alt={activity.title}
+                      className="social-card-image"
+                    />
 
-                  <h3>{activity.title}</h3>
+                    <h3>{activity.title}</h3>
 
-                  <p>{activity.description}</p>
+                    <p>{activity.description}</p>
 
-                  <span>Start Activity →</span>
-                </button>
-              ))}
-            </div>
+                    <span>
+                      {activity.questions.length > 0
+                        ? "Start Activity →"
+                        : "No questions available"}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </section>
         </>
       ) : finished ? (
@@ -264,7 +273,10 @@ const navigate = useNavigate();
 
             <p>Well done! You have finished this activity.</p>
 
-            <h2>Your Score: {score} / 3</h2>
+            <h2>
+              Your Score: {score} / {selectedActivity.questions.length}
+            </h2>
+
             {rewardResult ? (
               <RewardCelebration
                 stars={rewardResult.reward.stars}
@@ -290,23 +302,17 @@ const navigate = useNavigate();
             </button>
           </div>
         </section>
-      ) : (
+      ) : currentQuestion ? (
         <section className="social-game">
-
           <h2>{selectedActivity.title}</h2>
 
           <p className="social-progress">
-            Question {questionIndex + 1} of 3
+            Question {questionIndex + 1} of{" "}
+            {selectedActivity.questions.length}
           </p>
 
           <div className="social-question-card">
-
-            <div className="social-visual">
-              {currentQuestion.visual}
-            </div>
-
             <h2>{currentQuestion.question}</h2>
-
 
             <button
               className="communication-audio-button"
@@ -357,7 +363,8 @@ const navigate = useNavigate();
                 className="social-action"
                 onClick={nextQuestion}
               >
-                {questionIndex === 2
+                {questionIndex ===
+                selectedActivity.questions.length - 1
                   ? "See My Score"
                   : "Next Question"}
               </button>
@@ -373,10 +380,19 @@ const navigate = useNavigate();
             Back to Activities
           </button>
         </section>
+      ) : (
+        <section className="social-game">
+          <p>No questions available for this activity.</p>
+          <button
+            className="social-secondary"
+            onClick={backToActivities}
+          >
+            Back to Activities
+          </button>
+        </section>
       )}
     </div>
   );
 }
 
 export default SocialPages;
-

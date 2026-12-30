@@ -3,19 +3,24 @@ import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./SocialPages.css";
 import { completeActivityReward } from "../../services/rewardService";
+
+// START - PART ZULAIKHA (MODULE 3: REWARD IMPORTS)
 import { useAuth } from "../../context/AuthContext";
 import { playActivityAudio } from "../../utils/activityAudio";
 import RewardCelebration from "../../components/rewards/RewardCelebration";
+// END - PART ZULAIKHA (MODULE 3: REWARD IMPORTS)
 
 import emotionsImage from "../../assets/social1.png";
 import friendsImage from "../../assets/social2.png";
 import situationsImage from "../../assets/social3.png";
 
 function SocialPages() {
-  
+
+  // START - PART ZULAIKHA (MODULE 3: AUDIO ACCESSIBILITY SETTINGS)
   const { accessibilitySettings } = useAuth();
   const audioEnabled = accessibilitySettings.audioCues;
-const navigate = useNavigate();
+  // END - PART ZULAIKHA (MODULE 3: AUDIO ACCESSIBILITY SETTINGS)
+  const navigate = useNavigate();
 
   const activities = [
     {
@@ -173,11 +178,15 @@ const navigate = useNavigate();
 
     if (selectedAnswer === currentQuestion.answer) {
       setFeedback("Correct! Great job! 🎉");
+      // START - PART ZULAIKHA (MODULE 3: CORRECT ANSWER AUDIO)
       playActivityAudio("correct.wav", audioEnabled);
+      // END - PART ZULAIKHA (MODULE 3: CORRECT ANSWER AUDIO)
       setScore((previous) => previous + 1);
     } else {
       setFeedback("Not quite! Try the next one! 💪");
+      // START - PART ZULAIKHA (MODULE 3: WRONG ANSWER AUDIO)
       playActivityAudio("wrong.wav", audioEnabled);
+      // END - PART ZULAIKHA (MODULE 3: WRONG ANSWER AUDIO)
     }
   };
 
@@ -191,7 +200,9 @@ const navigate = useNavigate();
       setFeedback("");
     } else {
       setFinished(true);
+      // START - PART ZULAIKHA (MODULE 3: COMPLETION CELEBRATION AUDIO)
       playActivityAudio("cheering.mp3", audioEnabled);
+      // END - PART ZULAIKHA (MODULE 3: COMPLETION CELEBRATION AUDIO)
       submitReward();
     }
   };
@@ -266,10 +277,12 @@ const navigate = useNavigate();
 
             <h2>Your Score: {score} / 3</h2>
             {rewardResult ? (
+              /* START - PART ZULAIKHA (MODULE 3: REWARD DISPLAY) */
               <RewardCelebration
                 stars={rewardResult.reward.stars}
                 totalStars={rewardResult.totalStars}
               />
+              /* END - PART ZULAIKHA (MODULE 3: REWARD DISPLAY) */
             ) : rewardError ? (
               <p>{rewardError}</p>
             ) : (

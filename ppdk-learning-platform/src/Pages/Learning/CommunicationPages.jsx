@@ -3,9 +3,12 @@ import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./CommunicationPages.css";
 import { completeActivityReward } from "../../services/rewardService";
+
+// START - PART ZULAIKHA (MODULE 3: REWARD IMPORTS)
 import { useAuth } from "../../context/AuthContext";
 import { playActivityAudio } from "../../utils/activityAudio";
 import RewardCelebration from "../../components/rewards/RewardCelebration";
+// END - PART ZULAIKHA (MODULE 3: REWARD IMPORTS)
 
 import communicationIcon from "../../assets/cate4.png";
 import whatToSayIcon from "../../assets/_com1.png";
@@ -13,10 +16,12 @@ import feelingsIcon from "../../assets/_com2.png";
 import instructionsIcon from "../../assets/_com3.png";
 
 function CommunicationPages() {
-  
+
+  // START - PART ZULAIKHA (MODULE 3: AUDIO ACCESSIBILITY SETTINGS)
   const { accessibilitySettings } = useAuth();
   const audioEnabled = accessibilitySettings.audioCues;
-const navigate = useNavigate();
+  // END - PART ZULAIKHA (MODULE 3: AUDIO ACCESSIBILITY SETTINGS)
+  const navigate = useNavigate();
 
   const activities = [
     {
@@ -162,11 +167,15 @@ const navigate = useNavigate();
 
     if (selectedAnswer === currentQuestion.answer) {
       setFeedback("Correct! Great job! 🎉");
+      // START - PART ZULAIKHA (MODULE 3: CORRECT ANSWER AUDIO)
       playActivityAudio("correct.wav", audioEnabled);
+      // END - PART ZULAIKHA (MODULE 3: CORRECT ANSWER AUDIO)
       setScore((previous) => previous + 1);
     } else {
       setFeedback("Not quite! Try the next one! 💪");
+      // START - PART ZULAIKHA (MODULE 3: WRONG ANSWER AUDIO)
       playActivityAudio("wrong.wav", audioEnabled);
+      // END - PART ZULAIKHA (MODULE 3: WRONG ANSWER AUDIO)
     }
   };
 
@@ -177,7 +186,9 @@ const navigate = useNavigate();
       setFeedback("");
     } else {
       setFinished(true);
+      // START - PART ZULAIKHA (MODULE 3: COMPLETION CELEBRATION AUDIO)
       playActivityAudio("cheering.mp3", audioEnabled);
+      // END - PART ZULAIKHA (MODULE 3: COMPLETION CELEBRATION AUDIO)
       submitReward();
     }
   };
@@ -245,10 +256,12 @@ const navigate = useNavigate();
             <p>Well done! You have finished this activity.</p>
             <h2>Your Score: {score} / 3</h2>
             {rewardResult ? (
+              /* START - PART ZULAIKHA (MODULE 3: REWARD DISPLAY) */
               <RewardCelebration
                 stars={rewardResult.reward.stars}
                 totalStars={rewardResult.totalStars}
               />
+              /* END - PART ZULAIKHA (MODULE 3: REWARD DISPLAY) */
             ) : rewardError ? (
               <p>{rewardError}</p>
             ) : (

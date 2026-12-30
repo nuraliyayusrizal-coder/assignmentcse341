@@ -1,8 +1,11 @@
-
+﻿
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./CognitivePages.css";
 import { completeActivityReward } from "../../services/rewardService";
+import { useAuth } from "../../context/AuthContext";
+import { playActivityAudio } from "../../utils/activityAudio";
+import RewardCelebration from "../../components/rewards/RewardCelebration";
 
 import cognitiveIcon from "../../assets/cate3.png";
 import matchColourImage from "../../assets/C1.png";
@@ -10,7 +13,10 @@ import usedForImage from "../../assets/C2.png";
 import guessShapeImage from "../../assets/C3.png";
 
 function CognitivePages() {
-  const navigate = useNavigate();
+  
+  const { accessibilitySettings } = useAuth();
+  const audioEnabled = accessibilitySettings.audioCues;
+const navigate = useNavigate();
 
   const activities = [
     {
@@ -158,9 +164,11 @@ function CognitivePages() {
 
     if (selectedAnswer === currentQuestion.answer) {
       setFeedback("Correct! Great job! 🎉");
+      playActivityAudio("correct.wav", audioEnabled);
       setScore((previousScore) => previousScore + 1);
     } else {
       setFeedback("Not quite! Try the next one! 💪");
+      playActivityAudio("wrong.wav", audioEnabled);
     }
   };
 
@@ -173,6 +181,7 @@ function CognitivePages() {
       setFeedback("");
     } else {
       setFinished(true);
+      playActivityAudio("cheering.mp3", audioEnabled);
       submitReward();
     }
   };
@@ -243,10 +252,10 @@ function CognitivePages() {
               {activities[selectedActivity].questions.length}
             </h2>
             {rewardResult ? (
-              <>
-                <h2>⭐ You Earned {rewardResult.reward.stars} Stars!</h2>
-                <p>Total Stars: {rewardResult.totalStars}</p>
-              </>
+              <RewardCelebration
+                stars={rewardResult.reward.stars}
+                totalStars={rewardResult.totalStars}
+              />
             ) : rewardError ? (
               <p>{rewardError}</p>
             ) : (
@@ -357,3 +366,4 @@ function CognitivePages() {
 }
 
 export default CognitivePages;
+

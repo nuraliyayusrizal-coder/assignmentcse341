@@ -1,8 +1,11 @@
-
+﻿
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./CommunicationPages.css";
 import { completeActivityReward } from "../../services/rewardService";
+import { useAuth } from "../../context/AuthContext";
+import { playActivityAudio } from "../../utils/activityAudio";
+import RewardCelebration from "../../components/rewards/RewardCelebration";
 
 import communicationIcon from "../../assets/cate4.png";
 import whatToSayIcon from "../../assets/_com1.png";
@@ -10,7 +13,10 @@ import feelingsIcon from "../../assets/_com2.png";
 import instructionsIcon from "../../assets/_com3.png";
 
 function CommunicationPages() {
-  const navigate = useNavigate();
+  
+  const { accessibilitySettings } = useAuth();
+  const audioEnabled = accessibilitySettings.audioCues;
+const navigate = useNavigate();
 
   const activities = [
     {
@@ -156,9 +162,11 @@ function CommunicationPages() {
 
     if (selectedAnswer === currentQuestion.answer) {
       setFeedback("Correct! Great job! 🎉");
+      playActivityAudio("correct.wav", audioEnabled);
       setScore((previous) => previous + 1);
     } else {
       setFeedback("Not quite! Try the next one! 💪");
+      playActivityAudio("wrong.wav", audioEnabled);
     }
   };
 
@@ -169,6 +177,7 @@ function CommunicationPages() {
       setFeedback("");
     } else {
       setFinished(true);
+      playActivityAudio("cheering.mp3", audioEnabled);
       submitReward();
     }
   };
@@ -236,10 +245,10 @@ function CommunicationPages() {
             <p>Well done! You have finished this activity.</p>
             <h2>Your Score: {score} / 3</h2>
             {rewardResult ? (
-              <>
-                <h2>⭐ You Earned {rewardResult.reward.stars} Stars!</h2>
-                <p>Total Stars: {rewardResult.totalStars}</p>
-              </>
+              <RewardCelebration
+                stars={rewardResult.reward.stars}
+                totalStars={rewardResult.totalStars}
+              />
             ) : rewardError ? (
               <p>{rewardError}</p>
             ) : (
@@ -342,3 +351,4 @@ function CommunicationPages() {
 }
 
 export default CommunicationPages;
+

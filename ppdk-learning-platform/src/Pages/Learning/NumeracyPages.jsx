@@ -1,8 +1,11 @@
-
+﻿
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./NumeracyPages.css";
 import { completeActivityReward } from "../../services/rewardService";
+import { useAuth } from "../../context/AuthContext";
+import { playActivityAudio } from "../../utils/activityAudio";
+import RewardCelebration from "../../components/rewards/RewardCelebration";
 
 import numeracyIcon from "../../assets/cate2.png";
 import countImage from "../../assets/N1.png";
@@ -10,7 +13,10 @@ import numberImage from "../../assets/N2.png";
 import additionImage from "../../assets/N3.png";
 
 function NumeracyPages() {
-  const navigate = useNavigate();
+  
+  const { accessibilitySettings } = useAuth();
+  const audioEnabled = accessibilitySettings.audioCues;
+const navigate = useNavigate();
 
   const activities = [
     {
@@ -110,9 +116,11 @@ function NumeracyPages() {
 
     if (selectedAnswer === currentQuestion.answer) {
       setFeedback("Correct! Great job! 🎉");
+      playActivityAudio("correct.wav", audioEnabled);
       setScore((previous) => previous + 1);
     } else {
       setFeedback("Not quite! Try the next one! 💪");
+      playActivityAudio("wrong.wav", audioEnabled);
     }
   };
 
@@ -125,6 +133,7 @@ function NumeracyPages() {
       setFeedback("");
     } else {
       setFinished(true);
+      playActivityAudio("cheering.mp3", audioEnabled);
       submitReward();
     }
   };
@@ -186,10 +195,10 @@ function NumeracyPages() {
             <p>Well done! You have finished this activity.</p>
             <h2>Your Score: {score} / 3</h2>
             {rewardResult ? (
-              <>
-                <h2>⭐ You Earned {rewardResult.reward.stars} Stars!</h2>
-                <p>Total Stars: {rewardResult.totalStars}</p>
-              </>
+              <RewardCelebration
+                stars={rewardResult.reward.stars}
+                totalStars={rewardResult.totalStars}
+              />
             ) : rewardError ? (
               <p>{rewardError}</p>
             ) : (
@@ -266,3 +275,4 @@ function NumeracyPages() {
 }
 
 export default NumeracyPages;
+

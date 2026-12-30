@@ -3,6 +3,9 @@ import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./LiteracyPages.css";
 import { completeActivityReward } from "../../services/rewardService";
+import { useAuth } from "../../context/AuthContext";
+import { playActivityAudio } from "../../utils/activityAudio";
+import RewardCelebration from "../../components/rewards/RewardCelebration";
 
 import literacyIcon from "../../assets/cate1.png";
 import matchLettersIcon from "../../assets/l4.png";
@@ -14,6 +17,9 @@ import ballImage from "../../assets/L2.png";
 import catImage from "../../assets/L3.png";
 
 function LiteracyPages() {
+
+  const { accessibilitySettings } = useAuth();
+  const audioEnabled = accessibilitySettings.audioCues;
   const navigate = useNavigate();
 
   const activities = [
@@ -151,9 +157,11 @@ function LiteracyPages() {
 
     if (selectedAnswer === currentQuestion.answer) {
       setFeedback("Correct! Great job! 🎉");
+      playActivityAudio("correct.wav", audioEnabled);
       setScore((previous) => previous + 1);
     } else {
       setFeedback("Not quite! Try the next one! 💪");
+      playActivityAudio("wrong.wav", audioEnabled);
     }
   };
 
@@ -170,9 +178,11 @@ function LiteracyPages() {
     if (newWord.length === currentQuestion.answer.length) {
       if (newWord === currentQuestion.answer) {
         setFeedback("Correct! Great job! 🎉");
+        playActivityAudio("correct.wav", audioEnabled);
         setScore((previous) => previous + 1);
       } else {
         setFeedback("Not quite! Try again! 💪");
+        playActivityAudio("wrong.wav", audioEnabled);
       }
     }
   };
@@ -209,6 +219,7 @@ function LiteracyPages() {
       setFeedback("");
     } else {
       setFinished(true);
+      playActivityAudio("cheering.mp3", audioEnabled);
       submitReward();
     }
   };
@@ -278,11 +289,12 @@ function LiteracyPages() {
             <h1>Activity Completed!</h1>
             <p>Well done! You have finished this activity.</p>
             <h2>Your Score: {score} / 3</h2>
+            {/* Display reward celebration after saving is complete */}
             {rewardResult ? (
-              <>
-                <h2>⭐ You Earned {rewardResult.reward.stars} Stars!</h2>
-                <p>Total Stars: {rewardResult.totalStars}</p>
-              </>
+              <RewardCelebration
+                stars={rewardResult.reward.stars}
+                totalStars={rewardResult.totalStars}
+              />
             ) : rewardError ? (
               <p>{rewardError}</p>
             ) : (

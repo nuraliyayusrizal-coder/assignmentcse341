@@ -1,8 +1,11 @@
-
+﻿
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./BasicLiving.css";
 import { completeActivityReward } from "../../services/rewardService";
+import { useAuth } from "../../context/AuthContext";
+import { playActivityAudio } from "../../utils/activityAudio";
+import RewardCelebration from "../../components/rewards/RewardCelebration";
 
 import basicLivingIcon from "../../assets/cate5.png";
 import personalHygieneImage from "../../assets/Basic1.png";
@@ -10,7 +13,10 @@ import dailyRoutineImage from "../../assets/Basic2.png";
 import householdChoresImage from "../../assets/Basic3.png";
 
 function BasicLiving() {
-  const navigate = useNavigate();
+  
+  const { accessibilitySettings } = useAuth();
+  const audioEnabled = accessibilitySettings.audioCues;
+const navigate = useNavigate();
 
   const activities = [
     {
@@ -158,9 +164,11 @@ function BasicLiving() {
 
     if (selectedAnswer === currentQuestion.answer) {
       setFeedback("Correct! Great job! 🎉");
+      playActivityAudio("correct.wav", audioEnabled);
       setScore((previous) => previous + 1);
     } else {
       setFeedback("Not quite! Try the next one! 💪");
+      playActivityAudio("wrong.wav", audioEnabled);
     }
   };
 
@@ -171,6 +179,7 @@ function BasicLiving() {
       setFeedback("");
     } else {
       setFinished(true);
+      playActivityAudio("cheering.mp3", audioEnabled);
       submitReward();
     }
   };
@@ -247,10 +256,10 @@ function BasicLiving() {
               Your Score: {score} / {selectedActivity.questions.length}
             </h2>
             {rewardResult ? (
-              <>
-                <h2>⭐ You Earned {rewardResult.reward.stars} Stars!</h2>
-                <p>Total Stars: {rewardResult.totalStars}</p>
-              </>
+              <RewardCelebration
+                stars={rewardResult.reward.stars}
+                totalStars={rewardResult.totalStars}
+              />
             ) : rewardError ? (
               <p>{rewardError}</p>
             ) : (
@@ -356,3 +365,4 @@ function BasicLiving() {
 }
 
 export default BasicLiving;
+

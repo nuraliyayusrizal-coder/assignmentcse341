@@ -1,0 +1,103 @@
+﻿/* Reward celebration container */
+.reward-celebration {
+  position: relative;
+  overflow: hidden;
+  margin: 25px auto;
+  padding: 30px 20px;
+  background: #fff9e8;
+  border: 2px solid #f5d77e;
+  border-radius: 22px;
+  text-align: center;
+}
+
+/* Decorative floating stars */
+.reward-floating-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.reward-floating-stars span {
+  position: absolute;
+  font-size: 22px;
+}
+
+.reward-floating-stars span:nth-child(1) {
+  top: 20%;
+  left: 12%;
+}
+
+.reward-floating-stars span:nth-child(2) {
+  top: 18%;
+  right: 12%;
+}
+
+.reward-floating-stars span:nth-child(3) {
+  bottom: 18%;
+  left: 18%;
+}
+
+.reward-floating-stars span:nth-child(4) {
+  bottom: 20%;
+  right: 18%;
+}
+
+.reward-floating-stars span:nth-child(5) {
+  top: 10%;
+  left: 48%;
+}
+
+/* Earned stars display */
+.reward-earned-stars {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 15px 0;
+}
+
+.reward-earned-stars span {
+  display: inline-block;
+  font-size: 45px;
+}
+
+/* Reward text styling */
+.reward-celebration h2 {
+  position: relative;
+  z-index: 1;
+  color: #8a6415;
+  font-size: 25px;
+  margin: 12px 0;
+}
+
+/* Total stars display */
+.reward-total-stars {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  padding: 12px 22px;
+  background: #fff0bd;
+  color: #795515;
+  border-radius: 12px;
+  font-size: 19px;
+}
+
+/* Smaller trophy icon */
+.reward-trophy {
+  display: inline-block;
+  font-size: 18px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+/* Encouraging message */
+.reward-encouragement {
+  position: relative;
+  z-index: 1;
+  color: #806b43;
+  font-weight: bold;
+  margin-top: 12px;
+}

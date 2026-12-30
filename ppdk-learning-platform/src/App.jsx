@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { playTapSound } from "./utils/feedbackAudio";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import { AuthProvider, getHomePathForRole, useAuth } from "./context/AuthContext";
@@ -38,6 +40,7 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <GlobalClickSound />
         <Routes>
           <Route path="/" element={<HomeRedirect />} />
 
@@ -136,6 +139,47 @@ function App() {
       </BrowserRouter>
     </AuthProvider>
   );
+}
+
+function GlobalClickSound() {
+  const { accessibilitySettings } = useAuth();
+
+  useEffect(() => {
+    const handleClick = (event) => {
+      const target = event.target;
+
+      if (!(target instanceof Element)) return;
+
+      const clickable = target.closest(
+        'button, a, [role="button"], [role="switch"], input[type="button"], input[type="submit"], summary'
+      );
+
+      if (!clickable) return;
+
+      // Dashboard and Profile already have manual tap sounds.
+      if (
+        clickable.closest(
+          ".profile-page, .student-dashboard"
+        )
+      ) {
+        return;
+      }
+
+      if (clickable.disabled || clickable.getAttribute("aria-disabled") === "true") {
+        return;
+      }
+
+      playTapSound(Boolean(accessibilitySettings?.audioCues));
+    };
+
+    document.addEventListener("click", handleClick);
+
+    return () => {
+      document.removeEventListener("click", handleClick);
+    };
+  }, [accessibilitySettings?.audioCues]);
+
+  return null;
 }
 
 export default App;

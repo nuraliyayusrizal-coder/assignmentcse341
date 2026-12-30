@@ -19,7 +19,6 @@ function StudentDashboard() {
   const navigate = useNavigate();
   const studentName = user?.name || "Friend";
   const avatar = role === "student" ? getAvatarMeta(user?.avatarKey) : null;
-
   const handleLogout = async () => {
     playTapSound(accessibilitySettings.audioCues);
     await logout();
@@ -99,6 +98,21 @@ function StudentDashboard() {
           >
             {avatar ? `${avatar.emoji} ` : ""}My Profile
           </button>
+          {/* START - PART ZULAIKHA (MODULE 3: MY REWARDS NAVIGATION) */}
+          {role === "student" && (
+            <button
+              type="button"
+              className="profile nav-pill-btn"
+              onClick={() => {
+                playTapSound(accessibilitySettings.audioCues);
+                navigate("/rewards");
+              }}
+            >
+              🏆 My Rewards
+            </button>
+          )}
+          {/* END - PART ZULAIKHA (MODULE 3: MY REWARDS NAVIGATION) */}
+
           <button
             type="button"
             className="nav-pill-btn logout-pill"
@@ -144,7 +158,6 @@ function StudentDashboard() {
           ))}
         </div>
       </section>
-
     </div>
   );
 }

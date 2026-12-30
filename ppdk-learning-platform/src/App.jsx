@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { playTapSound } from "./utils/feedbackAudio";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import { AuthProvider, getHomePathForRole, useAuth } from "./context/AuthContext";
@@ -18,6 +20,10 @@ import CognitivePages from "./Pages/Learning/CognitivePages";
 import CommunicationPages from "./Pages/Learning/CommunicationPages";
 import BasicLiving from "./Pages/Learning/BasicLiving";
 import SocialPages from "./Pages/Learning/SocialPages";
+
+// START - PART ZULAIKHA (MODULE 3: REWARDS PAGE IMPORT)
+import RewardsPage from "./Pages/RewardsPage";
+// END - PART ZULAIKHA (MODULE 3: REWARDS PAGE IMPORT)
 
 import "./App.css";
 
@@ -40,6 +46,10 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        {/* START - PART ZULAIKHA (MODULE 3: GLOBAL CLICK SOUND) */}
+        <GlobalClickSound />
+        {/* END - PART ZULAIKHA (MODULE 3: GLOBAL CLICK SOUND) */}
+
         <IdleTimeoutGuard />
         <Routes>
           <Route path="/" element={<HomeRedirect />} />
@@ -57,6 +67,19 @@ function App() {
               </ProtectedRoute>
             }
           />
+
+          {/* START - PART ZULAIKHA (MODULE 3: REWARDS PAGE ROUTE) */}
+          <Route
+            path="/rewards"
+            element={
+              <ProtectedRoute allowedRoles={["student"]}>
+                <RewardsPage />
+              </ProtectedRoute>
+            }
+          />
+          {/* END - PART ZULAIKHA (MODULE 3: REWARDS PAGE ROUTE) */}
+
+
           <Route
             path="/literacy"
             element={
@@ -147,6 +170,47 @@ function App() {
       </BrowserRouter>
     </AuthProvider>
   );
+}
+
+function GlobalClickSound() {
+  const { accessibilitySettings } = useAuth();
+
+  useEffect(() => {
+    const handleClick = (event) => {
+      const target = event.target;
+
+      if (!(target instanceof Element)) return;
+
+      const clickable = target.closest(
+        'button, a, [role="button"], [role="switch"], input[type="button"], input[type="submit"], summary'
+      );
+
+      if (!clickable) return;
+
+      // Dashboard and Profile already have manual tap sounds.
+      if (
+        clickable.closest(
+          ".profile-page, .student-dashboard"
+        )
+      ) {
+        return;
+      }
+
+      if (clickable.disabled || clickable.getAttribute("aria-disabled") === "true") {
+        return;
+      }
+
+      playTapSound(Boolean(accessibilitySettings?.audioCues));
+    };
+
+    document.addEventListener("click", handleClick);
+
+    return () => {
+      document.removeEventListener("click", handleClick);
+    };
+  }, [accessibilitySettings?.audioCues]);
+
+  return null;
 }
 
 export default App;

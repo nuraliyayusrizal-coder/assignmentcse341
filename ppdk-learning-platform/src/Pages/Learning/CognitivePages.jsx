@@ -1,8 +1,14 @@
-
+﻿
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./CognitivePages.css";
 import { completeActivityReward } from "../../services/rewardService";
+
+// START - PART ZULAIKHA (MODULE 3: REWARD IMPORTS)
+import { useAuth } from "../../context/AuthContext";
+import { playActivityAudio } from "../../utils/activityAudio";
+import RewardCelebration from "../../components/rewards/RewardCelebration";
+// END - PART ZULAIKHA (MODULE 3: REWARD IMPORTS)
 
 import cognitiveIcon from "../../assets/cate3.png";
 import matchColourImage from "../../assets/C1.png";
@@ -10,6 +16,11 @@ import usedForImage from "../../assets/C2.png";
 import guessShapeImage from "../../assets/C3.png";
 
 function CognitivePages() {
+
+  // START - PART ZULAIKHA (MODULE 3: AUDIO ACCESSIBILITY SETTINGS)
+  const { accessibilitySettings } = useAuth();
+  const audioEnabled = accessibilitySettings.audioCues;
+  // END - PART ZULAIKHA (MODULE 3: AUDIO ACCESSIBILITY SETTINGS)
   const navigate = useNavigate();
 
   const activities = [
@@ -158,9 +169,15 @@ function CognitivePages() {
 
     if (selectedAnswer === currentQuestion.answer) {
       setFeedback("Correct! Great job! 🎉");
+      // START - PART ZULAIKHA (MODULE 3: CORRECT ANSWER AUDIO)
+      playActivityAudio("correct.wav", audioEnabled);
+      // END - PART ZULAIKHA (MODULE 3: CORRECT ANSWER AUDIO)
       setScore((previousScore) => previousScore + 1);
     } else {
       setFeedback("Not quite! Try the next one! 💪");
+      // START - PART ZULAIKHA (MODULE 3: WRONG ANSWER AUDIO)
+      playActivityAudio("wrong.wav", audioEnabled);
+      // END - PART ZULAIKHA (MODULE 3: WRONG ANSWER AUDIO)
     }
   };
 
@@ -173,6 +190,9 @@ function CognitivePages() {
       setFeedback("");
     } else {
       setFinished(true);
+      // START - PART ZULAIKHA (MODULE 3: COMPLETION CELEBRATION AUDIO)
+      playActivityAudio("cheering.mp3", audioEnabled);
+      // END - PART ZULAIKHA (MODULE 3: COMPLETION CELEBRATION AUDIO)
       submitReward();
     }
   };
@@ -243,10 +263,12 @@ function CognitivePages() {
               {activities[selectedActivity].questions.length}
             </h2>
             {rewardResult ? (
-              <>
-                <h2>⭐ You Earned {rewardResult.reward.stars} Stars!</h2>
-                <p>Total Stars: {rewardResult.totalStars}</p>
-              </>
+              /* START - PART ZULAIKHA (MODULE 3: REWARD DISPLAY) */
+              <RewardCelebration
+                stars={rewardResult.reward.stars}
+                totalStars={rewardResult.totalStars}
+              />
+              /* END - PART ZULAIKHA (MODULE 3: REWARD DISPLAY) */
             ) : rewardError ? (
               <p>{rewardError}</p>
             ) : (
@@ -357,3 +379,4 @@ function CognitivePages() {
 }
 
 export default CognitivePages;
+

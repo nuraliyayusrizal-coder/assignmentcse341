@@ -1,6 +1,5 @@
 -- =============================================================================
 -- PPDK USM Digital Learning Platform — Optional Seed Data for Demo/Testing
--- Run AFTER schema.sql in Supabase SQL Editor.
 -- =============================================================================
 
 -- Make sure pgcrypto functions are found whether installed in 'extensions' or 'public'

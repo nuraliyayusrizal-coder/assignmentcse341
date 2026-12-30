@@ -93,6 +93,8 @@ function createSeedData() {
       },
     ],
     rewards: [],
+    loginLogs: [],
+    questions: [],
   };
 }
 
@@ -106,9 +108,23 @@ function readDb() {
 
     const db = JSON.parse(fs.readFileSync(DB_FILE, "utf8"));
 
+    let changed = false;
     // Ensure rewards exists for older demo databases
     if (!Array.isArray(db.rewards)) {
       db.rewards = [];
+      changed = true;
+    }
+    // Ensure loginLogs exists for older demo databases
+    if (!Array.isArray(db.loginLogs)) {
+      db.loginLogs = [];
+      changed = true;
+    }
+    // Ensure questions exists for older demo databases
+    if (!Array.isArray(db.questions)) {
+      db.questions = [];
+      changed = true;
+    }
+    if (changed) {
       writeDb(db);
     }
 
@@ -151,8 +167,12 @@ function sanitizeStaff(row) {
     id: row.id,
     staffCode: row.staffCode,
     name: row.name,
+    displayName: row.displayName || null,
     email: row.email,
     role: row.role,
+    phone: row.phone || null,
+    unit: row.unit || null,
+    bio: row.bio || null,
     accessibilitySettings: {
       ...DEFAULT_ACCESSIBILITY,
       ...(row.accessibilitySettings || {}),

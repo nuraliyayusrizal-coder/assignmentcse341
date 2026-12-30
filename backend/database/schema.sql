@@ -1,7 +1,6 @@
 -- =============================================================================
 -- PPDK USM Digital Learning Platform — Module 1: User Management & Auth Schema
 -- Target: Supabase (PostgreSQL)
--- Run this script once in the Supabase SQL Editor.
 -- =============================================================================
 
 create extension if not exists pgcrypto with schema extensions;
@@ -13,14 +12,18 @@ create extension if not exists pgcrypto with schema extensions;
 -- Staff profiles linked to Supabase Auth (auth.users).
 -- Covers both Teacher and Administrator accounts.
 create table if not exists public.user_profiles (
-  id          uuid primary key references auth.users (id) on delete cascade,
-  staff_code  text unique,
-  name        text not null,
-  email       text not null unique,
-  role        text not null check (role in ('teacher', 'admin')),
-  is_active   boolean not null default true,
-  created_at  timestamptz not null default now(),
-  updated_at  timestamptz not null default now()
+  id           uuid primary key references auth.users (id) on delete cascade,
+  staff_code   text unique,
+  name         text not null,
+  display_name text,
+  email        text not null unique,
+  role         text not null check (role in ('teacher', 'admin')),
+  phone        text,
+  unit         text,
+  bio          text,
+  is_active    boolean not null default true,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
 );
 
 -- Student accounts (children login with picture/avatar + 4-digit PIN).
@@ -39,6 +42,8 @@ create table if not exists public.students (
     'audioCues', true,
     'reduceMotion', false
   ),
+  failed_pin_attempts    integer not null default 0,
+  pin_locked_until       timestamptz,
   is_active              boolean not null default true,
   created_by             uuid references auth.users (id) on delete set null,
   created_at             timestamptz not null default now(),
@@ -236,6 +241,10 @@ declare
   v_raw_token text;
   v_token_hash text;
   v_expires_at timestamptz := now() + interval '12 hours';
+  v_attempts integer;
+  v_locked_until timestamptz;
+  v_retry_seconds integer;
+  v_left integer;
 begin
   select *
   into v_student
@@ -247,9 +256,59 @@ begin
     return jsonb_build_object('ok', false, 'error', 'Student account not found.');
   end if;
 
-  if p_pin is null or crypt(p_pin, v_student.pin_hash) <> v_student.pin_hash then
-    return jsonb_build_object('ok', false, 'error', 'Wrong PIN. Please try again.');
+  if v_student.pin_locked_until is not null and v_student.pin_locked_until > now() then
+    v_retry_seconds := greatest(
+      1,
+      ceil(extract(epoch from (v_student.pin_locked_until - now())))::int
+    );
+    return jsonb_build_object(
+      'ok', false,
+      'locked', true,
+      'retryAfterSeconds', v_retry_seconds,
+      'lockedUntil', v_student.pin_locked_until,
+      'attemptsLeft', 0,
+      'error', 'Too many wrong tries. Please wait ' || v_retry_seconds || ' seconds.'
+    );
   end if;
+
+  if p_pin is null or crypt(p_pin, v_student.pin_hash) <> v_student.pin_hash then
+    v_attempts := coalesce(v_student.failed_pin_attempts, 0) + 1;
+
+    if v_attempts >= 3 then
+      v_locked_until := now() + interval '30 seconds';
+      update public.students
+      set failed_pin_attempts = 0,
+          pin_locked_until = v_locked_until
+      where id = v_student.id;
+
+      return jsonb_build_object(
+        'ok', false,
+        'locked', true,
+        'retryAfterSeconds', 30,
+        'lockedUntil', v_locked_until,
+        'attemptsLeft', 0,
+        'error', 'Too many wrong tries! Let''s take a 30-second break.'
+      );
+    end if;
+
+    update public.students
+    set failed_pin_attempts = v_attempts,
+        pin_locked_until = null
+    where id = v_student.id;
+
+    v_left := 3 - v_attempts;
+    return jsonb_build_object(
+      'ok', false,
+      'locked', false,
+      'attemptsLeft', v_left,
+      'error', 'Wrong PIN. ' || v_left || case when v_left = 1 then ' try' else ' tries' end || ' left.'
+    );
+  end if;
+
+  update public.students
+  set failed_pin_attempts = 0,
+      pin_locked_until = null
+  where id = v_student.id;
 
   -- Clean up expired sessions for this student
   delete from public.student_sessions
@@ -425,7 +484,9 @@ begin
   end if;
 
   update public.students
-  set pin_hash = crypt(p_new_pin, gen_salt('bf'))
+  set pin_hash = crypt(p_new_pin, gen_salt('bf')),
+      failed_pin_attempts = 0,
+      pin_locked_until = null
   where id = p_student_id;
 
   -- Invalidate old sessions when PIN changes
@@ -453,3 +514,40 @@ grant execute on function public.update_student_preferences(text, jsonb) to anon
 grant execute on function public.revoke_student_session(text) to anon, authenticated;
 grant execute on function public.admin_create_student(text, text, text, text, text, text, jsonb) to authenticated;
 grant execute on function public.admin_reset_student_pin(uuid, text) to authenticated;
+
+-- -----------------------------------------------------------------------------
+-- 5. Login Activity & Audit Log (Admin-only visibility)
+-- -----------------------------------------------------------------------------
+
+create table if not exists public.login_logs (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid,
+  user_name   text,
+  user_email  text,
+  role        text not null default 'unknown'
+                check (role in ('student', 'teacher', 'admin', 'unknown')),
+  event_type  text not null
+                check (event_type in (
+                  'LOGIN_SUCCESS',
+                  'LOGIN_FAILED',
+                  'PIN_LOCKED',
+                  'LOGOUT',
+                  'IDLE_LOGOUT'
+                )),
+  details     text,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists idx_login_logs_created_at
+  on public.login_logs (created_at desc);
+
+alter table public.login_logs enable row level security;
+
+revoke all on public.login_logs from anon, public;
+grant select on public.login_logs to authenticated;
+
+drop policy if exists "login_logs_admin_select" on public.login_logs;
+create policy "login_logs_admin_select"
+  on public.login_logs for select
+  to authenticated
+  using (public.is_admin());

@@ -85,9 +85,12 @@ export async function restoreSession() {
   }
 }
 
-export async function logoutSession() {
+export async function logoutSession(reason = "manual") {
   try {
-    await apiRequest("/auth/logout", { method: "POST" });
+    await apiRequest("/auth/logout", {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    });
   } catch {
     // Always clear local session even if backend is unreachable
   } finally {

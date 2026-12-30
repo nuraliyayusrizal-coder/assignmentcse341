@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { getHomePathForRole, useAuth } from "../../context/AuthContext";
 import { playErrorSound, playSuccessSound, playTapSound } from "../../utils/feedbackAudio";
 import mascot from "../../assets/mascot.png";
@@ -7,12 +7,15 @@ import "./LoginPage.css";
 
 function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { loginStaff, accessibilitySettings } = useAuth();
+  const idleLoggedOut = location.state?.reason === "idle";
 
   const [mode, setMode] = useState("choose"); // 'choose' | 'staff'
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showForgotHelp, setShowForgotHelp] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -55,6 +58,12 @@ function LoginPage() {
               <p>Who is using this device today?</p>
             </div>
 
+            {idleLoggedOut && (
+              <div className="idle-notice-box" role="status">
+                ⏰ You were logged out automatically after 30 minutes of inactivity.
+              </div>
+            )}
+
             <div className="role-card-grid">
               <Link
                 to="/login/student"
@@ -74,6 +83,7 @@ function LoginPage() {
                 className="role-choice-card staff"
                 onClick={() => {
                   playTapSound(audioEnabled);
+                  setShowForgotHelp(false);
                   setMode("staff");
                 }}
               >
@@ -94,6 +104,7 @@ function LoginPage() {
               onClick={() => {
                 playTapSound(audioEnabled);
                 setError("");
+                setShowForgotHelp(false);
                 setMode("choose");
               }}
             >
@@ -116,7 +127,7 @@ function LoginPage() {
                 id="staff-email"
                 type="email"
                 className="auth-input"
-                placeholder="teacher@ppdk-usm.edu.my"
+                placeholder="teacher@ppdk-usm.my"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
@@ -161,6 +172,21 @@ function LoginPage() {
                 {submitting ? "Signing in..." : "Sign In"}
               </button>
             </form>
+
+            <div className="forgot-pw-area">
+              <button
+                type="button"
+                className="forgot-pw-link"
+                onClick={() => setShowForgotHelp((prev) => !prev)}
+              >
+                Forgot password?
+              </button>
+              {showForgotHelp && (
+                <p className="forgot-pw-note" role="status">
+                  Please contact a PPDK Administrator to reset your password.
+                </p>
+              )}
+            </div>
           </section>
         )}
       </main>

@@ -4,11 +4,13 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import { AuthProvider, getHomePathForRole, useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
+import IdleTimeoutGuard from "./components/auth/IdleTimeoutGuard";
 
 import LoginPage from "./Pages/Auth/LoginPage";
 import PictureLogin from "./Pages/Auth/PictureLogin";
 import StudentProfile from "./Pages/Profile/StudentProfile";
 import TeacherDashboard from "./Pages/Teacher/TeacherDashboard";
+import ManageQuestions from "./Pages/Teacher/ManageQuestions";
 import AdminPanel from "./Pages/Admin/AdminPanel";
 
 import StudentDashboard from "./Pages/StudentDashboard";
@@ -40,7 +42,11 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+
         <GlobalClickSound />
+
+        <IdleTimeoutGuard />
+
         <Routes>
           <Route path="/" element={<HomeRedirect />} />
 
@@ -122,6 +128,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={["teacher", "admin"]}>
                 <TeacherDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/teacher/questions"
+            element={
+              <ProtectedRoute allowedRoles={["teacher", "admin"]}>
+                <ManageQuestions />
               </ProtectedRoute>
             }
           />

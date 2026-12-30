@@ -63,7 +63,7 @@ async function resolveUserFromToken(token) {
 
     const { data: profile, error: profileError } = await supabaseAdmin
       .from("user_profiles")
-      .select("id, staff_code, name, email, role, is_active, created_at")
+      .select("id, staff_code, name, display_name, email, role, phone, unit, bio, is_active, created_at")
       .eq("id", authData.user.id)
       .single();
 
@@ -72,8 +72,12 @@ async function resolveUserFromToken(token) {
       id: profile.id,
       staffCode: profile.staff_code,
       name: profile.name,
+      displayName: profile.display_name || null,
       email: profile.email,
       role: profile.role,
+      phone: profile.phone || null,
+      unit: profile.unit || null,
+      bio: profile.bio || null,
       isActive: profile.is_active,
       createdAt: profile.created_at,
     };

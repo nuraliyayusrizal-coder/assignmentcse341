@@ -50,6 +50,73 @@ const ACTIVITY_PRESETS = [
 
 const PERIOD_OPTIONS = ["Weekly", "Monthly", "Term / Semester", "Custom"];
 
+const PASTEL_THEMES = {
+  pink: { bar: "#f472b6", soft: "#fce7f3", text: "#be185d" },
+  sky: { bar: "#38bdf8", soft: "#e0f2fe", text: "#0369a1" },
+  mint: { bar: "#34d399", soft: "#d1fae5", text: "#047857" },
+  peach: { bar: "#fb923c", soft: "#ffedd5", text: "#c2410c" },
+  lavender: { bar: "#a78bfa", soft: "#ede9fe", text: "#6d28d9" },
+  lemon: { bar: "#facc15", soft: "#fef9c3", text: "#a16207" },
+};
+
+function parseHexRgb(hex) {
+  const clean = String(hex || "").replace("#", "").trim();
+  if (clean.length !== 6) return null;
+  const num = Number.parseInt(clean, 16);
+  if (Number.isNaN(num)) return null;
+  return {
+    r: (num >> 16) & 255,
+    g: (num >> 8) & 255,
+    b: num & 255,
+  };
+}
+
+function getAvatarPastelTheme(student) {
+  const avatarKey = String(student?.avatarKey || "").toLowerCase();
+  const name = String(student?.name || "").toLowerCase();
+  const bg = String(getAvatarMeta(student?.avatarKey)?.bg || "").toLowerCase();
+
+  // 1) Direct key/name hints for common roster avatars
+  if (avatarKey.includes("cat") || name.includes("amina")) return PASTEL_THEMES.pink;
+  if (avatarKey.includes("dolphin") || name.includes("adam")) return PASTEL_THEMES.sky;
+  if (avatarKey.includes("dino") || name.includes("daniel")) return PASTEL_THEMES.mint;
+  if (avatarKey.includes("bear") || name.includes("haziq")) return PASTEL_THEMES.peach;
+  if (avatarKey.includes("bunny") || avatarKey.includes("rabbit") || name.includes("siti")) {
+    return PASTEL_THEMES.lavender;
+  }
+
+  // 2) Hex RGB hue detection from avatar.bg
+  const rgb = parseHexRgb(bg);
+  if (rgb) {
+    const { r, g, b } = rgb;
+    if (r > g + 25 && b > g + 10 && r >= b) return PASTEL_THEMES.pink;
+    if (b > r + 15 && b >= g) return PASTEL_THEMES.sky;
+    if (g > r + 12 && g >= b) return PASTEL_THEMES.mint;
+    if (r > b + 45 && g > b + 15 && r > g) return PASTEL_THEMES.peach;
+    if (r > 180 && g > 170 && b < 150) return PASTEL_THEMES.lemon;
+    if (b > g + 10 && r > g) return PASTEL_THEMES.lavender;
+  }
+
+  // 3) Keyword fallback
+  if (bg.includes("pink") || bg.includes("rose") || bg.includes("fce7f3") || bg.includes("fbcfe8")) {
+    return PASTEL_THEMES.pink;
+  }
+  if (bg.includes("blue") || bg.includes("sky") || bg.includes("dbeafe") || bg.includes("e0f2fe")) {
+    return PASTEL_THEMES.sky;
+  }
+  if (bg.includes("green") || bg.includes("mint") || bg.includes("d1fae5") || bg.includes("dcfce7")) {
+    return PASTEL_THEMES.mint;
+  }
+  if (bg.includes("orange") || bg.includes("peach") || bg.includes("amber") || bg.includes("ffedd5")) {
+    return PASTEL_THEMES.peach;
+  }
+  if (bg.includes("yellow") || bg.includes("lemon") || bg.includes("fef9c3")) {
+    return PASTEL_THEMES.lemon;
+  }
+
+  return PASTEL_THEMES.lavender;
+}
+
 function defaultLabelForPeriodType(periodType) {
   if (periodType === "Weekly") return "Weekly Summary";
   if (periodType === "Term / Semester") return "Term 1 / 2026–2027";
@@ -73,6 +140,27 @@ function formatReportBadge(id) {
   if (/^RPT-/i.test(raw)) return raw;
   const compact = raw.replace(/-/g, "").slice(-4).toUpperCase();
   return `RPT-${compact}`;
+}
+
+function formatDuration(seconds) {
+  const total = Math.max(0, Math.round(Number(seconds) || 0));
+  if (total < 60) return `${total} sec`;
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+}
+
+function formatSessionDate(iso) {
+  if (!iso) return "-";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleString("en-MY", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function TeacherDashboard() {
@@ -121,6 +209,15 @@ function TeacherDashboard() {
   });
   const [savingReportEdit, setSavingReportEdit] = useState(false);
 
+  // Print mode state: null = overall reports, reportId = single student report
+  const [printingReportId, setPrintingReportId] = useState(null);
+
+  // Student Progress modal state (read-only from Module 4)
+  const [progressStudent, setProgressStudent] = useState(null);
+  const [progressData, setProgressData] = useState(null);
+  const [loadingProgress, setLoadingProgress] = useState(false);
+  const [progressError, setProgressError] = useState("");
+
   useEffect(() => {
     let active = true;
 
@@ -147,7 +244,8 @@ function TeacherDashboard() {
         }
 
         setAssignments(assignmentList);
-        setReports(reportList);
+        // Reverse so older reports sit on top and the latest sits at the bottom
+        setReports([...reportList].reverse());
 
         // Sort Module 2 presets A-Z so the dropdown is in alphabetical order
         if (module2List && module2List.length > 0) {
@@ -159,7 +257,8 @@ function TeacherDashboard() {
             const exists = sortedPresets.some((p) => p.title === prev);
             const chosenTitle = exists ? prev : sortedPresets[0].title;
             const matched =
-              sortedPresets.find((p) => p.title === chosenTitle) || sortedPresets[0];
+              sortedPresets.find((p) => p.title === chosenTitle) ||
+              sortedPresets[0];
             if (matched) setCategory(matched.category);
             return chosenTitle;
           });
@@ -192,11 +291,17 @@ function TeacherDashboard() {
   const computedStats = useMemo(() => {
     const total = assignments.length;
     const completed = assignments.filter((a) => a.status === "Completed").length;
+    const inProgress = assignments.filter(
+      (a) => a.status === "In Progress"
+    ).length;
+    const assigned = assignments.filter((a) => a.status === "Assigned").length;
     const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
     return {
       rosterCount: students.length,
       totalAssignments: total,
       completedAssignments: completed,
+      inProgressAssignments: inProgress,
+      pendingAssignments: assigned,
       completionRate: rate,
       reportCount: reports.length,
     };
@@ -207,6 +312,31 @@ function TeacherDashboard() {
       (s) => s.studentCode === codeOrId || String(s.id) === String(codeOrId)
     );
     return found ? found.name : codeOrId;
+  };
+
+  const handleOpenProgress = async (student) => {
+    setProgressStudent(student);
+    setProgressData(null);
+    setProgressError("");
+    setLoadingProgress(true);
+    try {
+      const data = await getStudentProgressFromModule4(student.id);
+      if (!data) {
+        setProgressError("No progress log found for this student yet.");
+      } else {
+        setProgressData(data);
+      }
+    } catch (err) {
+      setProgressError(err.message || "Could not load student progress.");
+    } finally {
+      setLoadingProgress(false);
+    }
+  };
+
+  const handleCloseProgress = () => {
+    setProgressStudent(null);
+    setProgressData(null);
+    setProgressError("");
   };
 
   const handleAssignSubmit = async (e) => {
@@ -333,10 +463,13 @@ function TeacherDashboard() {
         generatedBy: user?.name || "Teacher",
       });
 
-      setReports((prev) => [created, ...prev]);
+      // Append so the newest report sits at the bottom
+      setReports((prev) => [...prev, created]);
       setStrengths("");
       setRecommendations("");
-      setNotice(`Report ${formatReportBadge(created.id)} generated for ${created.studentName}.`);
+      setNotice(
+        `Report ${formatReportBadge(created.id)} generated for ${created.studentName}.`
+      );
     } catch (err) {
       setError(err.message || "Failed to generate report.");
     } finally {
@@ -409,6 +542,27 @@ function TeacherDashboard() {
     }
   };
 
+  const handlePrintAllReports = () => {
+    setPrintingReportId(null);
+    setTimeout(() => window.print(), 50);
+  };
+
+  const handlePrintSingleReport = (reportId) => {
+    setPrintingReportId(reportId);
+    const cleanup = () => {
+      setPrintingReportId(null);
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => {
+        setPrintingReportId(null);
+        window.removeEventListener("afterprint", cleanup);
+      }, 1000);
+    }, 50);
+  };
+
   const handleExportCsv = () => {
     const rows = [
       [
@@ -441,7 +595,9 @@ function TeacherDashboard() {
       )
       .join("\n");
 
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob(["\uFEFF" + csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -455,19 +611,52 @@ function TeacherDashboard() {
     navigate("/login", { replace: true });
   };
 
+  const statusTotal = Math.max(1, computedStats.totalAssignments);
+  const completedPct = Math.round(
+    (computedStats.completedAssignments / statusTotal) * 100
+  );
+  const inProgressPct = Math.round(
+    (computedStats.inProgressAssignments / statusTotal) * 100
+  );
+  const pendingPct = Math.round(
+    (computedStats.pendingAssignments / statusTotal) * 100
+  );
+
+  const modalStudentTasks = useMemo(() => {
+    if (!progressStudent) return [];
+    const code = progressStudent.studentCode || progressStudent.id;
+    return assignments.filter(
+      (a) =>
+        a.studentId === code || String(a.studentId) === String(progressStudent.id)
+    );
+  }, [progressStudent, assignments]);
+
+  const modalStudentTheme = useMemo(() => {
+    if (!progressStudent) return getAvatarPastelTheme(null);
+    return getAvatarPastelTheme(progressStudent);
+  }, [progressStudent]);
+
+  const teacherDisplayName =
+    user?.name === "Cikgu Nurul"
+      ? "Nurul Binti Mahmud"
+      : user?.name || "Nurul Binti Mahmud";
+
+  const printingReportObj = useMemo(
+    () => reports.find((r) => r.id === printingReportId) || null,
+    [reports, printingReportId]
+  );
+
   return (
-    <div className="staff-page">
+    <div
+      className={`staff-page ${
+        printingReportId ? "printing-single-report" : "printing-all-reports"
+      }`}
+    >
       <header className="staff-topbar">
         <div>
           <h1>Teacher Dashboard</h1>
           <p>
-            Welcome,{" "}
-            <strong>
-              {user?.name === "Cikgu Nurul"
-                ? "Nurul Binti Mahmud"
-                : user?.name || "Nurul Binti Mahmud"}
-            </strong>{" "}
-            ({user?.email})
+            Welcome, <strong>{teacherDisplayName}</strong> ({user?.email})
           </p>
         </div>
         <div className="staff-topbar-actions no-print">
@@ -556,6 +745,171 @@ function TeacherDashboard() {
 
       {activeTab === "overview" && (
         <>
+          {/* Class Visual Overview Charts */}
+          <section className="staff-panel">
+            <div className="staff-panel-head">
+              <h2>Class Progress Overview</h2>
+            </div>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                gap: "16px",
+              }}
+            >
+              <div
+                style={{
+                  background: "#f8f7ff",
+                  borderRadius: "14px",
+                  padding: "16px",
+                  border: "1px solid #ebe7ff",
+                }}
+              >
+                <h3 style={{ margin: "0 0 12px", fontSize: "0.98rem" }}>
+                  Assignment Status Breakdown
+                </h3>
+                {[
+                  {
+                    label: "Completed",
+                    count: computedStats.completedAssignments,
+                    pct: computedStats.totalAssignments > 0 ? completedPct : 0,
+                    color: "#22c55e",
+                  },
+                  {
+                    label: "In Progress",
+                    count: computedStats.inProgressAssignments,
+                    pct: computedStats.totalAssignments > 0 ? inProgressPct : 0,
+                    color: "#f59e0b",
+                  },
+                  {
+                    label: "Assigned",
+                    count: computedStats.pendingAssignments,
+                    pct: computedStats.totalAssignments > 0 ? pendingPct : 0,
+                    color: "#7c3aed",
+                  },
+                ].map((bar) => (
+                  <div key={bar.label} style={{ marginBottom: "10px" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        fontSize: "0.86rem",
+                        marginBottom: "4px",
+                      }}
+                    >
+                      <span>{bar.label}</span>
+                      <strong>
+                        {bar.count} ({bar.pct}%)
+                      </strong>
+                    </div>
+                    <div
+                      style={{
+                        height: "10px",
+                        borderRadius: "999px",
+                        background: "#e9e5ff",
+                        overflow: "hidden",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: `${bar.pct}%`,
+                          height: "100%",
+                          background: bar.color,
+                          borderRadius: "999px",
+                          transition: "width 0.3s ease",
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div
+                style={{
+                  background: "#f8f7ff",
+                  borderRadius: "14px",
+                  padding: "16px",
+                  border: "1px solid #ebe7ff",
+                }}
+              >
+                <h3 style={{ margin: "0 0 12px", fontSize: "0.98rem" }}>
+                  Task Completion by Student
+                </h3>
+                {students.length === 0 ? (
+                  <p className="staff-empty">No student data yet.</p>
+                ) : (
+                  students.map((student) => {
+                    const code = student.studentCode || student.id;
+                    const studentTasks = assignments.filter(
+                      (a) => a.studentId === code
+                    );
+                    const doneTasks = studentTasks.filter(
+                      (a) => a.status === "Completed"
+                    ).length;
+                    const pct =
+                      studentTasks.length > 0
+                        ? Math.round((doneTasks / studentTasks.length) * 100)
+                        : 0;
+                    const theme = getAvatarPastelTheme(student);
+
+                    return (
+                      <div key={student.id} style={{ marginBottom: "10px" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            fontSize: "0.86rem",
+                            marginBottom: "4px",
+                          }}
+                        >
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "6px",
+                            }}
+                          >
+                            <span
+                              style={{
+                                width: "10px",
+                                height: "10px",
+                                borderRadius: "999px",
+                                backgroundColor: theme.bar,
+                                display: "inline-block",
+                              }}
+                            />
+                            {student.name}
+                          </span>
+                          <strong style={{ color: theme.text }}>
+                            {doneTasks}/{studentTasks.length} ({pct}%)
+                          </strong>
+                        </div>
+                        <div
+                          style={{
+                            height: "10px",
+                            borderRadius: "999px",
+                            backgroundColor: theme.soft,
+                            overflow: "hidden",
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: `${pct}%`,
+                              height: "100%",
+                              backgroundColor: theme.bar,
+                              borderRadius: "999px",
+                              transition: "width 0.3s ease",
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </section>
+
           <section className="staff-panel">
             <div className="staff-panel-head">
               <h2>Student Roster ({students.length})</h2>
@@ -576,6 +930,7 @@ function TeacherDashboard() {
                   const doneTasks = studentTasks.filter(
                     (a) => a.status === "Completed"
                   ).length;
+                  const theme = getAvatarPastelTheme(student);
 
                   return (
                     <article key={student.id} className="roster-card">
@@ -602,6 +957,20 @@ function TeacherDashboard() {
                         <p className="roster-meta">
                           Tasks: {doneTasks}/{studentTasks.length} completed
                         </p>
+                        <button
+                          type="button"
+                          className="mini-secondary-btn no-print"
+                          style={{
+                            marginTop: "8px",
+                            backgroundColor: theme.soft,
+                            color: theme.text,
+                            border: `1.5px solid ${theme.bar}`,
+                            fontWeight: 700,
+                          }}
+                          onClick={() => handleOpenProgress(student)}
+                        >
+                          View Progress →
+                        </button>
                       </div>
                     </article>
                   );
@@ -809,7 +1178,7 @@ function TeacherDashboard() {
                 <button
                   type="button"
                   className="module-primary-btn"
-                  onClick={() => window.print()}
+                  onClick={handlePrintAllReports}
                 >
                   Print / Save PDF
                 </button>
@@ -913,8 +1282,31 @@ function TeacherDashboard() {
           </section>
 
           <section className="staff-panel">
+            <div className="print-only-header" style={{ display: "none" }}>
+              <h2 style={{ margin: 0 }}>
+                {printingReportObj
+                  ? `PPDK USM — Individual Progress Report (${printingReportObj.studentName})`
+                  : "PPDK USM — Student Progress Report"}
+              </h2>
+              <p style={{ margin: "4px 0 0", fontSize: "0.9rem" }}>
+                Prepared by: {teacherDisplayName} ·{" "}
+                {printingReportObj
+                  ? `Student: ${printingReportObj.studentName} (${printingReportObj.studentId}) · Ref: ${formatReportBadge(printingReportObj.id)}`
+                  : `Filter: ${
+                      selectedStudentFilter === "ALL"
+                        ? "All Students"
+                        : findStudentName(selectedStudentFilter)
+                    }`}{" "}
+                · Printed: {new Date().toLocaleDateString("en-MY")}
+              </p>
+            </div>
+
             <div className="staff-panel-head">
-              <h2>Generated Reports ({filteredReports.length})</h2>
+              <h2>
+                {printingReportObj
+                  ? "Individual Progress Report (1)"
+                  : `Generated Reports (${filteredReports.length})`}
+              </h2>
               <select
                 className="module-filter-select no-print"
                 value={selectedStudentFilter}
@@ -938,8 +1330,12 @@ function TeacherDashboard() {
               <div className="report-grid">
                 {filteredReports.map((report) => {
                   const isEditing = editingReportId === report.id;
+                  const isPrintingThis = printingReportId === report.id;
                   return (
-                    <article key={report.id} className="report-card">
+                    <article
+                      key={report.id}
+                      className={`report-card ${isPrintingThis ? "is-printing" : ""}`}
+                    >
                       <div className="report-card-head">
                         <div>
                           <h3>
@@ -962,6 +1358,13 @@ function TeacherDashboard() {
                           <button
                             type="button"
                             className="mini-secondary-btn"
+                            onClick={() => handlePrintSingleReport(report.id)}
+                          >
+                            Print PDF
+                          </button>
+                          <button
+                            type="button"
+                            className="mini-secondary-btn"
                             onClick={() => startEditingReport(report)}
                           >
                             Edit
@@ -980,6 +1383,10 @@ function TeacherDashboard() {
                         <span>Completion: {report.completionRate}%</span>
                         <span>Avg Score: {report.averageScore}</span>
                       </div>
+                      <p className="roster-meta">
+                        <strong>Reference:</strong> {formatReportBadge(report.id)} ·{" "}
+                        {report.generatedBy || teacherDisplayName}
+                      </p>
 
                       {isEditing ? (
                         <div className="report-edit-box no-print">
@@ -1117,6 +1524,258 @@ function TeacherDashboard() {
             )}
           </section>
         </>
+      )}
+
+      {/* Read-only Student Progress Modal (from Module 4) */}
+      {progressStudent && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Progress for ${progressStudent.name}`}
+          onClick={handleCloseProgress}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.45)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px",
+            zIndex: 1000,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "#ffffff",
+              borderRadius: "20px",
+              width: "100%",
+              maxWidth: "760px",
+              maxHeight: "88vh",
+              overflowY: "auto",
+              padding: "24px",
+              borderTop: `6px solid ${modalStudentTheme.bar}`,
+              boxShadow: "0 20px 50px rgba(15, 23, 42, 0.2)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "12px",
+                marginBottom: "16px",
+              }}
+            >
+              <div>
+                <h2
+                  style={{
+                    margin: 0,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <span>{progressStudent.name}</span>
+                  <span className="muted-code">
+                    ({progressStudent.studentCode || progressStudent.id})
+                  </span>
+                  <span
+                    style={{
+                      fontSize: "0.78rem",
+                      padding: "2px 10px",
+                      borderRadius: "999px",
+                      backgroundColor: modalStudentTheme.soft,
+                      color: modalStudentTheme.text,
+                    }}
+                  >
+                    Assigned:{" "}
+                    {
+                      modalStudentTasks.filter((t) => t.status === "Completed")
+                        .length
+                    }
+                    /{modalStudentTasks.length} completed
+                  </span>
+                </h2>
+                <p className="roster-meta" style={{ margin: "4px 0 0" }}>
+                  Student Learning Progress & Activity Log
+                </p>
+              </div>
+              <button
+                type="button"
+                className="mini-secondary-btn"
+                onClick={handleCloseProgress}
+              >
+                Close ✕
+              </button>
+            </div>
+
+            {loadingProgress ? (
+              <p className="staff-empty">Loading student progress...</p>
+            ) : progressError ? (
+              <p className="staff-empty">{progressError}</p>
+            ) : progressData ? (
+              <>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+                    gap: "12px",
+                    marginBottom: "20px",
+                  }}
+                >
+                  <div className="kpi-card">
+                    <span className="kpi-label">Completion</span>
+                    <strong className="kpi-value">
+                      {Math.round(progressData.summary?.completionRate || 0)}%
+                    </strong>
+                  </div>
+                  <div className="kpi-card">
+                    <span className="kpi-label">Avg Score</span>
+                    <strong className="kpi-value">
+                      {Math.round(progressData.summary?.averageScore || 0)}%
+                    </strong>
+                  </div>
+                  <div className="kpi-card">
+                    <span className="kpi-label">Sessions</span>
+                    <strong className="kpi-value">
+                      {progressData.summary?.totalSessions || 0}
+                    </strong>
+                  </div>
+                  <div className="kpi-card">
+                    <span className="kpi-label">Time Spent</span>
+                    <strong className="kpi-value" style={{ fontSize: "1.2rem" }}>
+                      {formatDuration(progressData.summary?.timeSpentSeconds || 0)}
+                    </strong>
+                  </div>
+                </div>
+
+                <div style={{ marginBottom: "20px" }}>
+                  <h3 style={{ margin: "0 0 10px", fontSize: "1rem" }}>
+                    Progress by Category
+                  </h3>
+                  {(progressData.categories || []).map((cat) => {
+                    const pct = Math.round(cat.completionRate || 0);
+                    return (
+                      <div key={cat.category} style={{ marginBottom: "8px" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            fontSize: "0.86rem",
+                            marginBottom: "3px",
+                          }}
+                        >
+                          <span>{cat.category}</span>
+                          <strong style={{ color: modalStudentTheme.text }}>
+                            {cat.activitiesCompleted}/{cat.totalActivities} ({pct}
+                            %)
+                          </strong>
+                        </div>
+                        <div
+                          style={{
+                            height: "9px",
+                            borderRadius: "999px",
+                            backgroundColor: modalStudentTheme.soft,
+                            overflow: "hidden",
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: `${pct}%`,
+                              height: "100%",
+                              backgroundColor: modalStudentTheme.bar,
+                              borderRadius: "999px",
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div>
+                  <h3 style={{ margin: "0 0 12px", fontSize: "1rem" }}>
+                    📜 What {progressStudent.name} did (
+                    {progressData.recentSessions?.length || 0})
+                  </h3>
+                  {!progressData.recentSessions ||
+                  progressData.recentSessions.length === 0 ? (
+                    <p className="staff-empty">No activity sessions recorded yet.</p>
+                  ) : (
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "10px",
+                      }}
+                    >
+                      {progressData.recentSessions.map((session) => {
+                        const isPerfect =
+                          Number(session.totalQuestions) > 0 &&
+                          Number(session.score) >=
+                            Number(session.totalQuestions);
+                        return (
+                          <div
+                            key={session.sessionID || session.completionId}
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              gap: "16px",
+                              padding: "14px 16px",
+                              borderRadius: "14px",
+                              border: "1px solid #ece9ff",
+                              background: "#fcfbff",
+                            }}
+                          >
+                            <div>
+                              <div
+                                style={{ fontWeight: 700, color: "#1e1b4b" }}
+                              >
+                                {session.activityName}
+                              </div>
+                              <div
+                                style={{
+                                  fontSize: "0.84rem",
+                                  color: "#64748b",
+                                  marginTop: "2px",
+                                }}
+                              >
+                                {formatSessionDate(session.endTime)}
+                              </div>
+                              <div
+                                style={{
+                                  fontSize: "0.82rem",
+                                  color: "#64748b",
+                                  marginTop: "2px",
+                                }}
+                              >
+                                Try {session.attemptCount || 1} ·{" "}
+                                {formatDuration(session.timeSpentSeconds)}
+                              </div>
+                            </div>
+                            <div
+                              style={{
+                                fontWeight: 700,
+                                fontSize: "1rem",
+                                color: isPerfect ? "#16a34a" : "#7c3aed",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {session.score}/{session.totalQuestions}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : null}
+          </div>
+        </div>
       )}
     </div>
   );

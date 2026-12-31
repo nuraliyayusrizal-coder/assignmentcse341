@@ -12,6 +12,9 @@ import {
   updateMyProfile,
 } from "../services/userService";
 import { DEFAULT_ACCESSIBILITY_SETTINGS } from "../constants/avatars";
+// START - PART ZULAIKHA (MODULE 3: OFFLINE REWARD SYNC)
+import { syncPendingRewards } from "../services/rewardService";
+// END - PART ZULAIKHA (MODULE 3: OFFLINE REWARD SYNC)
 
 const AuthContext = createContext(null);
 
@@ -42,6 +45,15 @@ export function AuthProvider({ children }) {
       active = false;
     };
   }, []);
+
+    // START - PART ZULAIKHA (MODULE 3: OFFLINE REWARD SYNC)
+  // Retry pending rewards when a student session becomes available.
+  useEffect(() => {
+    if (session?.role === "student") {
+      syncPendingRewards();
+    }
+  }, [session]);
+  // END - PART ZULAIKHA (MODULE 3: OFFLINE REWARD SYNC)
 
   const accessibilitySettings = {
     ...DEFAULT_ACCESSIBILITY_SETTINGS,

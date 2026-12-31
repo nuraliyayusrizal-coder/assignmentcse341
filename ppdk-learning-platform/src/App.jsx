@@ -25,6 +25,10 @@ import SocialPages from "./Pages/Learning/SocialPages";
 import RewardsPage from "./Pages/RewardsPage";
 // END - PART ZULAIKHA (MODULE 3: REWARDS PAGE IMPORT)
 
+// START - PART AMNY (MODULE 4: PROGRESS PAGE IMPORT)
+import MyProgress from "./Pages/Progress/MyProgress";
+// END - PART AMNY (MODULE 4: PROGRESS PAGE IMPORT)
+
 import "./App.css";
 
 function HomeRedirect() {
@@ -80,6 +84,17 @@ function App() {
             }
           />
           {/* END - PART ZULAIKHA (MODULE 3: REWARDS PAGE ROUTE) */}
+
+          {/* START - PART AMNY (MODULE 4: PROGRESS PAGE ROUTE) */}
+          <Route
+            path="/progress"
+            element={
+              <ProtectedRoute allowedRoles={["student"]}>
+                <MyProgress />
+              </ProtectedRoute>
+            }
+          />
+          {/* END - PART AMNY (MODULE 4: PROGRESS PAGE ROUTE) */}
 
 
           <Route

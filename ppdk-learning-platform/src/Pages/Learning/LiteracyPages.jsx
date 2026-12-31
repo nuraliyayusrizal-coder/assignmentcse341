@@ -3,9 +3,9 @@ import { useState, useRef, useEffect} from "react";
 import { useNavigate } from "react-router-dom";
 import "./LiteracyPages.css";
 import { completeActivityReward } from "../../services/rewardService";
-import { useAuth } from "../../context/AuthContext";
-import { playActivityAudio } from "../../utils/activityAudio";
-import RewardCelebration from "../../components/rewards/RewardCelebration";
+// START - PART AMNY (MODULE 4: PROGRESS IMPORT)
+import { recordProgress } from "../../services/progressService";
+// END - PART AMNY (MODULE 4: PROGRESS IMPORT)
 import { getLearningQuestions } from "../../services/learningActivityService";
 
 // START - PART ZULAIKHA (MODULE 3: REWARD IMPORTS)
@@ -29,10 +29,6 @@ function LiteracyPages() {
   const { accessibilitySettings } = useAuth();
   const audioEnabled = accessibilitySettings.audioCues;
   // END - PART ZULAIKHA (MODULE 3: AUDIO ACCESSIBILITY SETTINGS)
-  const navigate = useNavigate();
-
-  const { accessibilitySettings } = useAuth();
-  const audioEnabled = accessibilitySettings.audioCues;
   const navigate = useNavigate();
   const [activities, setActivities] = useState([]);
   const [loadingQuestions, setLoadingQuestions] = useState(true);
@@ -67,6 +63,10 @@ function LiteracyPages() {
   const [selectedActivity, setSelectedActivity] = useState(null);
   const [questionIndex, setQuestionIndex] = useState(0);
   const completionIdRef = useRef(crypto.randomUUID());
+  // START - PART AMNY (MODULE 4: PROGRESS TRACKING REFS)
+  const startTimeRef = useRef(null);
+  const wrongAnswersRef = useRef([]);
+  // END - PART AMNY (MODULE 4: PROGRESS TRACKING REFS)
   const [selectedAnswer, setSelectedAnswer] = useState("");
   const [selectedLetters, setSelectedLetters] = useState([]);
   const [feedback, setFeedback] = useState("");
@@ -213,6 +213,10 @@ finally {
   const startActivity = (activity) => {
     setSelectedActivity(activity);
     completionIdRef.current = crypto.randomUUID();
+    // START - PART AMNY (MODULE 4: START TIME)
+    startTimeRef.current = new Date().toISOString();
+    wrongAnswersRef.current = [];
+    // END - PART AMNY (MODULE 4: START TIME)
     setQuestionIndex(0);
     setSelectedAnswer("");
     setSelectedLetters([]);
@@ -234,6 +238,9 @@ finally {
       setScore((previous) => previous + 1);
     } else {
       setFeedback("Not quite! Try the next one! 💪");
+      // START - PART AMNY (MODULE 4: WRONG ANSWER LOG)
+      wrongAnswersRef.current.push(currentQuestion.id);
+      // END - PART AMNY (MODULE 4: WRONG ANSWER LOG)
       // START - PART ZULAIKHA (MODULE 3: WRONG ANSWER AUDIO)
       playActivityAudio("wrong.wav", audioEnabled);
       // END - PART ZULAIKHA (MODULE 3: WRONG ANSWER AUDIO)
@@ -259,6 +266,9 @@ finally {
         setScore((previous) => previous + 1);
       } else {
         setFeedback("Not quite! Try again! 💪");
+        // START - PART AMNY (MODULE 4: WRONG ANSWER LOG)
+        wrongAnswersRef.current.push(currentQuestion.id);
+        // END - PART AMNY (MODULE 4: WRONG ANSWER LOG)
         // START - PART ZULAIKHA (MODULE 3: WRONG ANSWER AUDIO)
         playActivityAudio("wrong.wav", audioEnabled);
         // END - PART ZULAIKHA (MODULE 3: WRONG ANSWER AUDIO)
@@ -302,6 +312,16 @@ finally {
       playActivityAudio("cheering.mp3", audioEnabled);
       // END - PART ZULAIKHA (MODULE 3: COMPLETION CELEBRATION AUDIO)
       submitReward();
+      // START - PART AMNY (MODULE 4: RECORD PROGRESS)
+      recordProgress({
+        completionId: completionIdRef.current,
+        activityName: `Literacy - ${selectedActivity.title}`,
+        score,
+        totalQuestions: selectedActivity.questions.length,
+        wrongQuestionIds: wrongAnswersRef.current,
+        startTime: startTimeRef.current,
+      });
+      // END - PART AMNY (MODULE 4: RECORD PROGRESS)
     }
   };
 

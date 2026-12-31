@@ -192,8 +192,10 @@ function RewardsPage() {
                             </div>
 
                             <p>
-                                {displayedLevel === 5 && displayedLevel <= currentLevel
-                                    ? `${totalStars.toLocaleString()} ⭐`
+                                {displayedLevel === 5
+                                    ? displayedLevel <= currentLevel
+                                        ? `${totalStars.toLocaleString()} ⭐`
+                                        : "1,000+ ⭐"
                                     : `${displayedLevelStars.toLocaleString()} / ${displayedLevelTarget.toLocaleString()} ⭐`}
                             </p>
                         </div>

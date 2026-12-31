@@ -3,33 +3,36 @@ const express = require("express");
 const router = express.Router();
 
 const { requireAuth, requireRole } = require("../middleware/accessControl");
-const { readDb, writeDb, newId } = require("../data/demoDb");
+const {
+  isSupabaseConfigured,
+  hasServiceRole,
+  supabaseAdmin,
+} = require("../config/supabase");
 
-function calculateStars(score, totalQuestions) {
-  if (score === 0 || totalQuestions <= 0) return 0;
+// START - PART ZULAIKHA (MODULE 3: SUPABASE REWARD)
 
-  const percentage = (score / totalQuestions) * 100;
-
-  if (percentage === 100) return 5;
-  if (percentage >= 80) return 4;
-  if (percentage >= 60) return 3;
-  if (percentage >= 40) return 2;
-  return 1;
+function mapReward(row) {
+  return {
+    id: row.id,
+    completionId: row.completion_id,
+    studentId: row.student_id,
+    activityName: row.activity_name,
+    score: row.score,
+    totalQuestions: row.total_questions,
+    stars: row.stars,
+    createdAt: row.created_at,
+  };
 }
 
-function getStudentRewards(studentId) {
-  const db = readDb();
+function checkRewardDatabase(res) {
+  if (!isSupabaseConfigured || !hasServiceRole) {
+    res.status(503).json({
+      error: "Reward database is not available.",
+    });
+    return false;
+  }
 
-  const rewards = db.rewards
-    .filter((item) => item.studentId === studentId)
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-
-  const totalStars = rewards.reduce(
-    (total, item) => total + item.stars,
-    0
-  );
-
-  return { rewards, totalStars };
+  return true;
 }
 
 // Record a completed activity and award stars.
@@ -37,7 +40,7 @@ router.post(
   "/complete",
   requireAuth,
   requireRole("student"),
-  (req, res) => {
+  async (req, res) => {
     try {
       const { activityName, score, totalQuestions, completionId } = req.body;
 
@@ -59,56 +62,64 @@ router.post(
         });
       }
 
-      const db = readDb();
+      if (!checkRewardDatabase(res)) return;
 
-      // Prevent duplicate rewards for the same completion.
-      const existingReward = db.rewards.find(
-        (reward) => reward.completionId === completionId.trim()
+      if (!req.user.supabaseSessionToken) {
+        return res.status(401).json({
+          error: "Invalid or expired student session.",
+        });
+      }
+
+      const { data, error } = await supabaseAdmin.rpc(
+        "award_student_reward",
+        {
+          p_session_token: req.user.supabaseSessionToken,
+          p_completion_id: completionId.trim(),
+          p_activity_name: activityName.trim(),
+          p_score: score,
+          p_total_questions: totalQuestions,
+        }
       );
 
-      if (existingReward) {
-        if (existingReward.studentId !== req.user.id) {
+      if (error) {
+        console.error("[Reward RPC Error]", error);
+
+        const message = error.message || "";
+
+        if (message.includes("Invalid activity completion details")) {
+          return res.status(400).json({
+            error: "Invalid activity completion details.",
+          });
+        }
+
+        if (message.includes("Invalid or expired student session")) {
+          return res.status(401).json({
+            error: "Invalid or expired student session.",
+          });
+        }
+
+        if (message.includes("Completion ID has already been used")) {
           return res.status(409).json({
             error: "Completion ID has already been used.",
           });
         }
 
-        const { totalStars } = getStudentRewards(req.user.id);
-
-        return res.json({
-          message: "Reward already recorded.",
-          reward: existingReward,
-          totalStars,
-          duplicate: true,
+        return res.status(500).json({
+          error: "Unable to record reward.",
         });
       }
 
-      const stars = calculateStars(score, totalQuestions);
+      const reward = mapReward(data.reward);
 
-      const reward = {
-        id: newId("reward"),
-        completionId: completionId.trim(),
-        studentId: req.user.id,
-        activityName: activityName.trim(),
-        score,
-        totalQuestions,
-        stars,
-        createdAt: new Date().toISOString(),
-      };
-
-      db.rewards.push(reward);
-      writeDb(db);
-
-      const { totalStars } = getStudentRewards(req.user.id);
-
-      return res.status(201).json({
-        message: "Reward recorded successfully.",
+      return res.status(data.duplicate ? 200 : 201).json({
+        message: data.message,
         reward,
-        totalStars,
-        duplicate: false,
+        totalStars: data.totalStars,
+        duplicate: data.duplicate,
       });
     } catch (error) {
       console.error("[Reward Error]", error);
+
       return res.status(500).json({
         error: "Unable to record reward.",
       });
@@ -121,9 +132,37 @@ router.get(
   "/history",
   requireAuth,
   requireRole("student"),
-  (req, res) => {
+  async (req, res) => {
     try {
-      const { rewards, totalStars } = getStudentRewards(req.user.id);
+      if (!checkRewardDatabase(res)) return;
+
+      const [historyResult, summaryResult] = await Promise.all([
+        supabaseAdmin
+          .from("reward_history")
+          .select("*")
+          .eq("student_id", req.user.id)
+          .order("created_at", { ascending: false }),
+
+        supabaseAdmin
+          .from("student_rewards")
+          .select("total_stars")
+          .eq("student_id", req.user.id)
+          .maybeSingle(),
+      ]);
+
+      if (historyResult.error || summaryResult.error) {
+        console.error(
+          "[Reward History Error]",
+          historyResult.error || summaryResult.error
+        );
+
+        return res.status(500).json({
+          error: "Unable to retrieve reward history.",
+        });
+      }
+
+      const rewards = (historyResult.data || []).map(mapReward);
+      const totalStars = summaryResult.data?.total_stars || 0;
 
       return res.json({
         totalStars,
@@ -132,11 +171,14 @@ router.get(
       });
     } catch (error) {
       console.error("[Reward History Error]", error);
+
       return res.status(500).json({
         error: "Unable to retrieve reward history.",
       });
     }
   }
 );
+
+// END - PART ZULAIKHA (MODULE 3: SUPABASE REWARD)
 
 module.exports = router;

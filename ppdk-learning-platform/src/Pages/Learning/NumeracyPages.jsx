@@ -1,8 +1,10 @@
 ﻿
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./NumeracyPages.css";
 import { completeActivityReward } from "../../services/rewardService";
+import { getLearningQuestions } from "../../services/learningActivityService";
+
 
 // START - PART ZULAIKHA (MODULE 3: REWARD IMPORTS)
 import { useAuth } from "../../context/AuthContext";
@@ -21,40 +23,35 @@ function NumeracyPages() {
   const { accessibilitySettings } = useAuth();
   const audioEnabled = accessibilitySettings.audioCues;
   // END - PART ZULAIKHA (MODULE 3: AUDIO ACCESSIBILITY SETTINGS)
-  const navigate = useNavigate();
 
-  const activities = [
-    {
-      title: "Count the Objects",
-      description: "Count how many objects you can see!",
-      image: countImage,
-      questions: [
-        { question: "How many apples?", visual: "🍎 🍎 🍎", options: ["2", "3", "4"], answer: "3" },
-        { question: "How many stars?", visual: "⭐ ⭐ ⭐ ⭐", options: ["3", "4", "5"], answer: "4" },
-        { question: "How many balls?", visual: "⚽ ⚽", options: ["1", "2", "3"], answer: "2" },
-      ],
-    },
-    {
-      title: "Choose the Number",
-      description: "Choose the correct number!",
-      image: numberImage,
-      questions: [
-        { question: "Which number is FIVE?", visual: "5", options: ["3", "5", "8"], answer: "5" },
-        { question: "Which number is TWO?", visual: "2", options: ["1", "2", "4"], answer: "2" },
-        { question: "Which number is SEVEN?", visual: "7", options: ["6", "7", "9"], answer: "7" },
-      ],
-    },
-    {
-      title: "Simple Addition",
-      description: "Let's learn how to add numbers!",
-      image: additionImage,
-      questions: [
-        { question: "What is 1 + 1?", visual: "1 + 1 = ?", options: ["1", "2", "3"], answer: "2" },
-        { question: "What is 2 + 1?", visual: "2 + 1 = ?", options: ["2", "3", "4"], answer: "3" },
-        { question: "What is 2 + 2?", visual: "2 + 2 = ?", options: ["3", "4", "5"], answer: "4" },
-      ],
-    },
-  ];
+  const navigate = useNavigate();
+  // Store activities retrieved from Supabase
+  const [activities, setActivities] = useState([]);
+  // Track the loading status and any fetching errors
+  const [loadingQuestions, setLoadingQuestions] = useState(true);
+  const [questionError, setQuestionError] = useState("");
+
+  const activityDefinitions = [
+     {
+    activityName: "Count the Objects",
+    title: "Count the Objects",
+    description: "Count how many objects you can see!",
+    image: countImage,
+  },
+  {
+    activityName: "Choose the Number",
+    title: "Choose the Number",
+    description: "Choose the correct number!",
+    image: numberImage,
+  },
+  {
+    activityName: "Simple Addition",
+    title: "Simple Addition",
+    description: "Let's learn how to add numbers!",
+    image: additionImage,
+  },
+];
+
 
   const [selectedActivity, setSelectedActivity] = useState(null);
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -65,6 +62,92 @@ function NumeracyPages() {
   const completionIdRef = useRef(crypto.randomUUID());
   const [rewardResult, setRewardResult] = useState(null);
   const [rewardError, setRewardError] = useState("");
+
+  // Fetch Numeracy questions from Supabase through the backend API
+useEffect(() => {
+  // Prevent state updates after the component is unmounted
+  let isMounted = true;
+
+  const fetchNumeracyQuestions = async () => {
+    try {
+      // Start loading and clear previous errors
+      setLoadingQuestions(true);
+      setQuestionError("");
+
+      // Retrieve all learning questions from Supabase
+      const allQuestions = await getLearningQuestions();
+
+      // Filter questions belonging to the Numeracy category
+      const numeracyQuestions = allQuestions.filter(
+        (question) => question.category === "Numeracy"
+      );
+
+      // Match database questions with their activity information
+      const loadedActivities = activityDefinitions
+        .map((activity) => {
+          const activityQuestions = numeracyQuestions
+            .filter(
+              (question) =>
+                question.activity_name === activity.activityName
+            )
+            .map((question) => {
+         // Separate the question text from its emoji visual
+         const match = question.question.match(/^(.*?\?)\s*(.*)$/);
+
+         return {
+         id: question.id,
+          question: match ? match[1].trim() : question.question,
+          visual: match ? match[2].trim() : "",
+         options: [
+          question.option_a,
+        question.option_b,
+        question.option_c,
+        ].filter(Boolean),
+      answer: question.correct_answer,
+      };
+    });
+          return {
+            ...activity,
+            questions: activityQuestions,
+          };
+        })
+        // Only display activities containing questions
+        .filter((activity) => activity.questions.length > 0);
+
+      // Debug: Check the activities prepared for display
+      console.log("Loaded Numeracy activities:", loadedActivities);
+
+      // Update the activity list
+      if (isMounted) {
+        setActivities(loadedActivities);
+      }
+    } catch (error) {
+      // Display errors for debugging
+      console.error("Failed to fetch Numeracy questions:", error);
+
+      if (isMounted) {
+        setQuestionError(
+          error.message || "Failed to load Numeracy questions."
+        );
+      }
+    } finally {
+      // Stop loading after the fetching process finishes
+      console.log("Numeracy loading finished. Is mounted:", isMounted);
+
+      if (isMounted) {
+        setLoadingQuestions(false);
+      }
+    }
+  };
+
+  // Start fetching Numeracy questions
+  fetchNumeracyQuestions();
+
+  // Clean up the effect when the component is unmounted
+  return () => {
+    isMounted = false;
+  };
+}, []);
 
   const startActivity = (activity) => {
     window.speechSynthesis?.cancel();
@@ -167,44 +250,55 @@ function NumeracyPages() {
       </button>
 
       {!selectedActivity ? (
-        <>
-          <section className="numeracy-welcome">
-            <img src={numeracyIcon} alt="Numeracy" />
-            <div>
-              <h1>Let's Learn Numbers!</h1>
-            </div>
-          </section>
+  <>
+    <section className="numeracy-welcome">
+      <img src={numeracyIcon} alt="Numeracy" />
+      <div>
+        <h1>Let's Learn Numbers!</h1>
+      </div>
+    </section>
 
-          <section className="numeracy-activities">
-            <h2>Choose Your Activity</h2>
+    <section className="numeracy-activities">
+      <h2>Choose Your Activity</h2>
 
-            <div className="numeracy-grid">
-              {activities.map((activity) => (
-                <button
-                  className="numeracy-card"
-                  key={activity.title}
-                  onClick={() => startActivity(activity)}
-                >
-                  <img
-                    src={activity.image}
-                    alt={activity.title}
-                    className="numeracy-card-image"
-                  />
-                  <h3>{activity.title}</h3>
-                  <p>{activity.description}</p>
-                  <span>Start Activity →</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        </>
-      ) : finished ? (
+      {/* Display loading, error or activity cards */}
+      {loadingQuestions ? (
+        <p>Loading Numeracy activities...</p>
+      ) : questionError ? (
+        <p>{questionError}</p>
+      ) : activities.length === 0 ? (
+        <p>No Numeracy activities available at the moment.</p>
+      ) : (
+        <div className="numeracy-grid">
+          {activities.map((activity) => (
+            <button
+              className="numeracy-card"
+              key={activity.title}
+              onClick={() => startActivity(activity)}
+            >
+              <img
+                src={activity.image}
+                alt={activity.title}
+                className="numeracy-card-image"
+              />
+              <h3>{activity.title}</h3>
+              <p>{activity.description}</p>
+              <span>Start Activity →</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  </>
+) : finished ? (
+
+        //
         <section className="numeracy-game">
           <div className="numeracy-result">
             <div className="numeracy-result-icon">🏆</div>
             <h1>Activity Completed!</h1>
             <p>Well done! You have finished this activity.</p>
-            <h2>Your Score: {score} / 3</h2>
+            <h2>Your Score: {score} / {selectedActivity.questions.length}</h2>
             {rewardResult ? (
               /* START - PART ZULAIKHA (MODULE 3: REWARD DISPLAY) */
               <RewardCelebration
@@ -229,12 +323,18 @@ function NumeracyPages() {
         <section className="numeracy-game">
           <h2>{selectedActivity.title}</h2>
           <p className="numeracy-progress">
-            Question {questionIndex + 1} of 3
+           Question {questionIndex + 1} of {selectedActivity.questions.length}
           </p>
 
           <div className="numeracy-question-card">
-            <div className="numeracy-visual">{currentQuestion.visual}</div>
             <h2>{currentQuestion.question}</h2>
+
+            {/* Display the emoji below the question */}
+           {currentQuestion.visual && (
+           <div className="numeracy-visual">
+           {currentQuestion.visual}
+           </div>
+           )}
 
             <button
               className="numeracy-audio-button"
@@ -272,7 +372,7 @@ function NumeracyPages() {
               </button>
             ) : (
               <button className="numeracy-action" onClick={nextQuestion}>
-                {questionIndex === 2 ? "See My Score" : "Next Question"}
+                {questionIndex === selectedActivity.questions.length - 1 ? "See My Score" : "Next Question"}
               </button>
             )}
           </div>

@@ -7,6 +7,7 @@ const { isSupabaseConfigured, hasServiceRole } = require("./config/supabase");
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
 const rewardRoutes = require("./routes/rewardRoutes");
+const activityRoutes = require("./routes/activityRoutes");
 const questionRoutes = require("./routes/questionRoutes");
 
 const app = express();
@@ -47,11 +48,10 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/rewards", rewardRoutes);
+app.use("/api/activities", activityRoutes);
 app.use("/api/questions", questionRoutes);
 
-// Teammates can plug in other modules here:
-// app.use("/api/activities", require("./routes/activityRoutes"));  // Module 2
-// app.use("/api/rewards", require("./routes/rewardRoutes"));       // Module 3
+// other module routes
 // app.use("/api/progress", require("./routes/progressRoutes"));    // Module 4
 // app.use("/api/teacher", require("./routes/teacherRoutes"));      // Module 5
 

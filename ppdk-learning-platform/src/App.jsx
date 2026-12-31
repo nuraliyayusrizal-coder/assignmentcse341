@@ -46,11 +46,13 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+
         {/* START - PART ZULAIKHA (MODULE 3: GLOBAL CLICK SOUND) */}
         <GlobalClickSound />
         {/* END - PART ZULAIKHA (MODULE 3: GLOBAL CLICK SOUND) */}
 
         <IdleTimeoutGuard />
+
         <Routes>
           <Route path="/" element={<HomeRedirect />} />
 

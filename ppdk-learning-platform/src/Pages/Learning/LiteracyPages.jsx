@@ -1,8 +1,12 @@
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect} from "react";
 import { useNavigate } from "react-router-dom";
 import "./LiteracyPages.css";
 import { completeActivityReward } from "../../services/rewardService";
+import { useAuth } from "../../context/AuthContext";
+import { playActivityAudio } from "../../utils/activityAudio";
+import RewardCelebration from "../../components/rewards/RewardCelebration";
+import { getLearningQuestions } from "../../services/learningActivityService";
 
 // START - PART ZULAIKHA (MODULE 3: REWARD IMPORTS)
 import { useAuth } from "../../context/AuthContext";
@@ -27,86 +31,38 @@ function LiteracyPages() {
   // END - PART ZULAIKHA (MODULE 3: AUDIO ACCESSIBILITY SETTINGS)
   const navigate = useNavigate();
 
-  const activities = [
-    {
-      title: "Match the Letters",
-      description: "Let's learn the alphabet!",
-      image: matchLettersIcon,
-      type: "match",
-      questions: [
-        {
-          question: "What is the first letter of AIRPLANE?",
-          visualImage: airplaneImage,
-          options: ["A", "B", "C"],
-          answer: "A",
-        },
-        {
-          question: "What is the first letter of BALL?",
-          visualImage: ballImage,
-          options: ["A", "B", "C"],
-          answer: "B",
-        },
-        {
-          question: "What is the first letter of CAT?",
-          visualImage: catImage,
-          options: ["A", "B", "C"],
-          answer: "C",
-        },
-      ],
-    },
-    {
-      title: "Complete the Word",
-      description: "Let's complete the missing letters!",
-      image: completeWordIcon,
-      type: "complete",
-      questions: [
-        {
-          question: "Complete the word: C_T",
-          visualImage: catImage,
-          options: ["A", "O", "U"],
-          answer: "A",
-        },
-        {
-          question: "Complete the word: B_LL",
-          visualImage: ballImage,
-          options: ["A", "E", "I"],
-          answer: "A",
-        },
-        {
-          question: "Complete the word: A_RPLANE",
-          visualImage: airplaneImage,
-          options: ["I", "O", "U"],
-          answer: "I",
-        },
-      ],
-    },
-    {
-      title: "Arrange the Letters",
-      description: "Let's build the words!",
-      image: arrangeLettersIcon,
-      type: "arrange",
-      questions: [
-        {
-          question: "Arrange the letters to form the word!",
-          visualImage: catImage,
-          answer: "CAT",
-          letters: ["T", "A", "C"],
-        },
-        {
-          question: "Arrange the letters to form the word!",
-          visualImage: ballImage,
-          answer: "BALL",
-          letters: ["L", "B", "A", "L"],
-        },
-        {
-          question: "Arrange the letters to form the word!",
-          visualImage: airplaneImage,
-          answer: "AIRPLANE",
-          letters: ["P", "A", "N", "I", "R", "E", "L", "A"],
-        },
-      ],
-    },
-  ];
+  const { accessibilitySettings } = useAuth();
+  const audioEnabled = accessibilitySettings.audioCues;
+  const navigate = useNavigate();
+  const [activities, setActivities] = useState([]);
+  const [loadingQuestions, setLoadingQuestions] = useState(true);
+  const [questionError, setQuestionError] = useState("");
+
+  // Store the fetched questions for each activity type
+  // The questions and answers are retrieved from the Supabase. 
+  const activityDefinitions = [
+  {
+    activityName: "Match the Letter",
+    title: "Match the Letters",
+    description: "Let's learn the alphabet!",
+    image: matchLettersIcon,
+    type: "match",
+  },
+  {
+    activityName: "Complete the Word",
+    title: "Complete the Word",
+    description: "Let's complete the missing letters!",
+    image: completeWordIcon,
+    type: "complete",
+  },
+  {
+    activityName: "Arrange the Letters",
+    title: "Arrange the Letters",
+    description: "Let's build the words!",
+    image: arrangeLettersIcon,
+    type: "arrange",
+  },
+]; 
 
   const [selectedActivity, setSelectedActivity] = useState(null);
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -119,11 +75,121 @@ function LiteracyPages() {
   const [rewardResult, setRewardResult] = useState(null);
   const [rewardError, setRewardError] = useState("");
 
+
+  // Get the correct local image for each Literacy question
+  const getLiteracyImage = (question, answer) => {
+  const text = `${question} ${answer}`.toUpperCase();
+
+  if (text.includes("AIRPLANE")) return airplaneImage;
+  if (text.includes("BALL")) return ballImage;
+  if (text.includes("CAT")) return catImage;
+
+  return literacyIcon;
+};
+
+
+  // Fetch Literacy questions from Supabase through the backend API
+useEffect(() => {
+  // Create a flag to prevent state updates if the component is unmounted
+  let isMounted = true;
+
+  // Retrieve all learning questions from the database
+  const fetchLiteracyQuestions = async () => {
+    try {
+      setLoadingQuestions(true);
+      setQuestionError("");
+
+      // Get the questions from the student learning activity service
+      const allQuestions = await getLearningQuestions();
+      // Debug: Check whether all questions are received
+      console.log("All questions received:", allQuestions.length);
+      console.log("First question:", allQuestions[0]);
+
+      // Filter questions that belong to the Literacy category
+      const literacyQuestions = allQuestions.filter(
+        (question) => question.category === "Literacy"
+      );
+
+      // Match database questions with their corresponding activity information
+      const loadedActivities = activityDefinitions
+        .map((activity) => {
+          // Get questions for the current activity
+          const activityQuestions = literacyQuestions
+            .filter(
+              (question) =>
+                question.activity_name === activity.activityName
+            )
+            // Convert database fields into the format used by the game
+            .map((question) => ({
+              id: question.id,
+              question: question.question,
+              visualImage: getLiteracyImage(
+                question.question,
+                question.correct_answer
+              ),
+              options: [
+                question.option_a,
+                question.option_b,
+                question.option_c,
+              ].filter(Boolean),
+              answer: question.correct_answer,
+              letters: question.letter_tiles || [],
+            }));
+
+          // Return activity information together with its database questions
+          return {
+            ...activity,
+            questions: activityQuestions,
+          };
+        })
+        // Only display activities that contain questions
+        .filter((activity) => activity.questions.length > 0);
+
+        // Debug: Check the activities prepared for display
+    console.log("Loaded Literacy activities:", loadedActivities);
+
+      // Update the activities if the component is still mounted
+      if (isMounted) {
+        setActivities(loadedActivities);
+      }
+    } catch (error) {
+  // Display the error in the browser console for debugging
+  console.error("Failed to fetch Literacy questions:", error);
+
+  if (isMounted) {
+  setQuestionError(
+    error.message || "Failed to load Literacy questions."
+  );
+}
+}
+
+// Always stop the loading state after fetching questions
+finally {
+  console.log("Loading finished. Is mounted:", isMounted);
+
+  if (isMounted) {
+    setLoadingQuestions(false);
+  }
+}
+};
+
+  // Start retrieving Literacy questions
+  fetchLiteracyQuestions();
+
+  // Clean up when the component is unmounted
+  return () => {
+    isMounted = false;
+  };
+  },
+ []);
+
   const currentQuestion = selectedActivity?.questions[questionIndex];
 
   const arrangedWord = selectedLetters
     .map((index) => currentQuestion?.letters?.[index])
     .join("");
+
+  
 
   // Audio Guidance
   const speakQuestion = () => {
@@ -277,24 +343,35 @@ function LiteracyPages() {
           <section className="literacy-activities">
             <h2>Choose Your Activity</h2>
 
-            <div className="literacy-grid">
+            {/* Display a loading message while retrieving questions from Supabase */}
+            {loadingQuestions ? (
+               <p>Loading Literacy activities...</p>
+                ) : questionError ? (
+              // Display an error message if the questions cannot be loaded
+                <p>{questionError}</p>
+                ) : activities.length === 0 ? (
+              // Display a message when no Literacy activities are available
+                <p>No Literacy activities available at the moment.</p>
+                ) : (
+              // Display all available Literacy activity cards
+                <div className="literacy-grid">
               {activities.map((activity) => (
                 <button
-                  className="literacy-card"
-                  key={activity.title}
-                  onClick={() => startActivity(activity)}
-                >
-                  <img
-                    src={activity.image}
-                    alt={activity.title}
-                    className="literacy-card-image"
-                  />
-                  <h3>{activity.title}</h3>
-                  <p>{activity.description}</p>
-                  <span>Start Activity →</span>
-                </button>
-              ))}
-            </div>
+              className="literacy-card"
+              key={activity.title}
+              onClick={() => startActivity(activity)}
+               >
+              <img
+              src={activity.image}
+              alt={activity.title}
+              className="literacy-card-image"
+              />
+              <h3>{activity.title}</h3>
+              <p>{activity.description}</p>
+              <span>Start Activity →</span>
+              </button>
+               ))}
+          </div>)}
           </section>
         </>
       ) : finished ? (
@@ -303,7 +380,9 @@ function LiteracyPages() {
             <div className="literacy-result-icon">🏆</div>
             <h1>Activity Completed!</h1>
             <p>Well done! You have finished this activity.</p>
-            <h2>Your Score: {score} / 3</h2>
+
+            <h2>Your Score: {score} / {selectedActivity.questions.length}</h2>
+            {/* Display reward celebration after saving is complete */}
             {/* START - PART ZULAIKHA (MODULE 3: REWARD DISPLAY) */}
             {rewardResult ? (
               <RewardCelebration
@@ -334,7 +413,7 @@ function LiteracyPages() {
           <h2>{selectedActivity.title}</h2>
 
           <p className="literacy-progress">
-            Question {questionIndex + 1} of 3
+            Question {questionIndex + 1} of {selectedActivity.questions.length}
           </p>
 
           <div className="literacy-question-card">
@@ -433,7 +512,8 @@ function LiteracyPages() {
                 className="literacy-action"
                 onClick={nextQuestion}
               >
-                {questionIndex === 2 ? "See My Score" : "Next Question"}
+                {/* Show the result button when the last question is reached */}
+                {questionIndex === selectedActivity.questions.length - 1  ? "See My Score" : "Next Question"}
               </button>
             ) : null}
           </div>

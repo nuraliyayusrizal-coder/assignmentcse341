@@ -162,25 +162,85 @@
   margin: 25px 0;
 }
 
+.social-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+  margin: 25px 0;
+}
+
 .social-options button {
-  width: 85px;
-  height: 65px;
-  border: 2px solid #d9d0f5;
-  border-radius: 14px;
-  background: #f6f3ff;
+  min-height: 75px;
+  padding: 14px 18px;
+  border: 2px solid #e5def7;
+  border-radius: 18px;
+  background: #f5f1ff;
   color: #514184;
-  font-size: 23px;
-  font-weight: bold;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: "Trebuchet MS", sans-serif;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
   cursor: pointer;
+  box-shadow: 0 4px 8px rgba(81, 65, 132, 0.08);
+  transition: all 0.2s ease;
+}
+
+.social-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  margin: 25px 0;
+}
+
+.social-options button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 62px;
+  height: auto;
+  padding: 14px 20px;
+
+  border: 2px solid #e5def7;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #514184;
+
+  font-size: 16px;
+  font-weight: 600;
+  font-family: "Trebuchet MS", sans-serif;
+  text-align: left;
+  line-height: 1.5;
+
+  white-space: normal;
+  overflow-wrap: break-word;
+
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(81, 65, 132, 0.07);
+  transition: all 0.2s ease;
+}
+
+.social-options button:hover:not(:disabled) {
+  background: #f5f1ff;
+  border-color: #8874c7;
+  transform: translateY(-2px);
 }
 
 .social-options button.selected {
-  background: #d8ceff;
-  border-color: #7965c0;
+  background: #eee8fc;
+  border: 2px solid #6654a3;
+  color: #514184;
+  box-shadow: 0 3px 10px rgba(102, 84, 163, 0.15);
 }
 
 .social-options button:disabled {
   cursor: default;
+  opacity: 1;
 }
 
 .social-action,

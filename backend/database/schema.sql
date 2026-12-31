@@ -421,6 +421,14 @@ begin
     raise exception 'PIN must be exactly 4 digits.';
   end if;
 
+  if exists (
+    select 1
+    from public.students
+    where pin_hash = crypt(p_pin, pin_hash)
+  ) then
+    raise exception 'This PIN is already used by another student. Please choose a different 4-digit PIN.';
+  end if;
+
   insert into public.students (
     student_code,
     name,
@@ -481,6 +489,15 @@ begin
 
   if p_new_pin is null or p_new_pin !~ '^\d{4}$' then
     raise exception 'PIN must be exactly 4 digits.';
+  end if;
+
+  if exists (
+    select 1
+    from public.students
+    where id <> p_student_id
+      and pin_hash = crypt(p_new_pin, pin_hash)
+  ) then
+    raise exception 'This PIN is already used by another student. Please choose a different 4-digit PIN.';
   end if;
 
   update public.students

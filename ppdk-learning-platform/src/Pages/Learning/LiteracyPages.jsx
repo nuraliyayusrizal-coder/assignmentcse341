@@ -123,10 +123,9 @@ useEffect(() => {
             .map((question) => ({
               id: question.id,
               question: question.question,
-              visualImage: getLiteracyImage(
-                question.question,
-                question.correct_answer
-              ),
+              visualImage:
+                question.image_url ||
+                getLiteracyImage(question.question, question.correct_answer),
               options: [
                 question.option_a,
                 question.option_b,

@@ -26,9 +26,23 @@ const supabaseAdmin =
       })
     : supabaseAuth;
 
+// Creates a per-request client carrying the logged-in user's JWT so Postgres RLS / auth.uid() work properly.
+function createUserSupabaseClient(accessToken) {
+  if (!isSupabaseConfigured || !accessToken) return supabaseAuth;
+  return createClient(supabaseUrl, supabaseAnonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    },
+  });
+}
+
 module.exports = {
   isSupabaseConfigured,
   hasServiceRole: Boolean(isSupabaseConfigured && supabaseServiceRoleKey),
   supabaseAuth,
   supabaseAdmin,
+  createUserSupabaseClient,
 };

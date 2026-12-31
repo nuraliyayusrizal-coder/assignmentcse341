@@ -182,3 +182,22 @@
     border-right-color: var(--border);
   }
 }
+
+/* Readable card box for offline / error / loading messages over sky background */
+.literacy-activities > p,
+.numeracy-activities > p,
+.cognitive-activities > p,
+.communication-activities > p,
+.basicliving-activities > p,
+.social-activities > p {
+  background: rgba(255, 255, 255, 0.94);
+  color: #514184;
+  border: 1.5px solid #e4dcf5;
+  border-radius: 18px;
+  padding: 16px 22px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  box-shadow: 0 8px 20px rgba(67, 44, 122, 0.1);
+}

@@ -699,6 +699,13 @@ function TeacherDashboard() {
         </button>
         <button
           type="button"
+          className="module-tab"
+          onClick={() => navigate("/teacher/questions")}
+        >
+          Learning Questions
+        </button>
+        <button
+          type="button"
           className={`module-tab ${activeTab === "assign" ? "active" : ""}`}
           onClick={() => setActiveTab("assign")}
         >
@@ -978,25 +985,6 @@ function TeacherDashboard() {
               </div>
             )}
           </section>
-
-          <div className="teacher-bottom-grid no-print">
-            <section className="staff-panel question-link-panel">
-              <div className="q-panel-icon" aria-hidden="true">
-                📝
-              </div>
-              <h2>Learning Questions</h2>
-              <p className="staff-hint">
-                Add, edit, or remove quiz questions across all 6 learning categories.
-              </p>
-              <button
-                type="button"
-                className="ppdk-primary-btn full"
-                onClick={() => navigate("/teacher/questions")}
-              >
-                Manage Questions →
-              </button>
-            </section>
-          </div>
         </>
       )}
 

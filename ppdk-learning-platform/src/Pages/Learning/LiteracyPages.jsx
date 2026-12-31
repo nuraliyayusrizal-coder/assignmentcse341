@@ -3,9 +3,6 @@ import { useState, useRef, useEffect} from "react";
 import { useNavigate } from "react-router-dom";
 import "./LiteracyPages.css";
 import { completeActivityReward } from "../../services/rewardService";
-import { useAuth } from "../../context/AuthContext";
-import { playActivityAudio } from "../../utils/activityAudio";
-import RewardCelebration from "../../components/rewards/RewardCelebration";
 import { getLearningQuestions } from "../../services/learningActivityService";
 
 // START - PART ZULAIKHA (MODULE 3: REWARD IMPORTS)
@@ -29,10 +26,7 @@ function LiteracyPages() {
   const { accessibilitySettings } = useAuth();
   const audioEnabled = accessibilitySettings.audioCues;
   // END - PART ZULAIKHA (MODULE 3: AUDIO ACCESSIBILITY SETTINGS)
-  const navigate = useNavigate();
-
-  const { accessibilitySettings } = useAuth();
-  const audioEnabled = accessibilitySettings.audioCues;
+  
   const navigate = useNavigate();
   const [activities, setActivities] = useState([]);
   const [loadingQuestions, setLoadingQuestions] = useState(true);

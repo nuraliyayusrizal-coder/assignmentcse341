@@ -15,7 +15,7 @@ const {
 router.get(
   "/questions",
   requireAuth,
-  requireRole("student","teacher"),
+  requireRole("student","teacher","admin"),
   async (req, res) => {
     try {
       if (!isSupabaseConfigured || !supabaseAdmin) {

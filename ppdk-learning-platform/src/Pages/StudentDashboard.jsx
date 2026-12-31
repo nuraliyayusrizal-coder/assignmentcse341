@@ -1,4 +1,4 @@
-
+import { useEffect, useState } from "react";
 import "./StudentDashboard.css";
 
 import maskot from "../assets/mascot.png";
@@ -13,12 +13,42 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getAvatarMeta } from "../constants/avatars";
 import { playTapSound } from "../utils/feedbackAudio";
+import { getMyAssignedActivities } from "../services/teacherService";
+
+function getDueBadge(dueDate, status) {
+  if (status === "Completed" || !dueDate) return null;
+  const due = new Date(`${dueDate}T23:59:59`);
+  if (Number.isNaN(due.getTime())) return null;
+  const diffDays = Math.ceil((due.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  if (diffDays < 0) return { label: "Overdue", tone: "overdue" };
+  if (diffDays <= 2) return { label: "Due soon", tone: "soon" };
+  return null;
+}
+
+function getCategorySlug(category) {
+  return String(category || "general")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-");
+}
+
+function formatTeacherLabel(assignedBy) {
+  const raw = String(assignedBy || "").trim();
+  if (!raw || raw.toLowerCase() === "teacher") return "Teacher Nurul";
+  if (raw.toLowerCase().includes("nurul")) return "Teacher Nurul";
+  return raw;
+}
 
 function StudentDashboard() {
   const { user, role, logout, accessibilitySettings } = useAuth();
   const navigate = useNavigate();
   const studentName = user?.name || "Friend";
   const avatar = role === "student" ? getAvatarMeta(user?.avatarKey) : null;
+
+  const [assignedTasks, setAssignedTasks] = useState([]);
+  const [loadingTasks, setLoadingTasks] = useState(false);
+  const [showPendingOnly, setShowPendingOnly] = useState(false);
+
   const handleLogout = async () => {
     playTapSound(accessibilitySettings.audioCues);
     await logout();
@@ -64,9 +94,36 @@ function StudentDashboard() {
     },
   ];
 
+  useEffect(() => {
+    if (role !== "student") return;
+    let active = true;
+
+    async function loadAssigned() {
+      setLoadingTasks(true);
+      try {
+        const list = await getMyAssignedActivities();
+        if (active) setAssignedTasks(Array.isArray(list) ? list : []);
+      } finally {
+        if (active) setLoadingTasks(false);
+      }
+    }
+
+    loadAssigned();
+    return () => {
+      active = false;
+    };
+  }, [role]);
+
+  const categoryPathMap = Object.fromEntries(
+    categories.map((c) => [c.name.toLowerCase(), c.path])
+  );
+
+  const visibleTasks = showPendingOnly
+    ? assignedTasks.filter((t) => t.status !== "Completed")
+    : assignedTasks;
+
   return (
     <div className="dashboard">
-
       <header className="navbar">
         <h2>PPDK Learning World</h2>
         <div className="navbar-actions">
@@ -149,6 +206,103 @@ function StudentDashboard() {
           <img src={maskot} alt="Welcome Buddy" />
         </div>
       </section>
+
+      {/* START - PART SYAHZANI (MODULE 5: ASSIGNED BY TEACHER) */}
+      {role === "student" && (
+        <section className="assigned-section">
+          <div className="assigned-header">
+            <div className="assigned-heading-group">
+              <h2>Assigned by Teacher 📌</h2>
+              {!loadingTasks && assignedTasks.length > 0 && (
+                <span className="assigned-count">
+                  {assignedTasks.filter((t) => t.status !== "Completed").length} pending
+                </span>
+              )}
+            </div>
+            {assignedTasks.length > 0 && (
+              <button
+                type="button"
+                className={`assigned-filter-btn ${showPendingOnly ? "active" : ""}`}
+                onClick={() => {
+                  playTapSound(accessibilitySettings.audioCues);
+                  setShowPendingOnly((prev) => !prev);
+                }}
+              >
+                {showPendingOnly ? "Show All" : "Pending Only"}
+              </button>
+            )}
+          </div>
+
+          {loadingTasks ? (
+            <p className="assigned-empty">Loading your tasks...</p>
+          ) : visibleTasks.length === 0 ? (
+            <p className="assigned-empty">
+              {showPendingOnly
+                ? "All assigned tasks are completed! 🎉"
+                : "No activities assigned yet."}
+            </p>
+          ) : (
+            <div className="assigned-list">
+              {visibleTasks.map((task) => {
+                const targetPath =
+                  categoryPathMap[String(task.category || "").toLowerCase()] ||
+                  "/dashboard";
+                const statusClass = String(task.status || "Assigned")
+                  .toLowerCase()
+                  .replace(/\s+/g, "-");
+                const categorySlug = getCategorySlug(task.category);
+                const dueBadge = getDueBadge(task.dueDate, task.status);
+                const isDone = task.status === "Completed";
+
+                return (
+                  <div
+                    key={task.id}
+                    className={`assigned-card ${isDone ? "is-done" : ""}`}
+                  >
+                    <div className="assigned-card-body">
+                      <div className="assigned-top-row">
+                        <span className={`assigned-cat-chip cat-${categorySlug}`}>
+                          ✨ {task.category}
+                        </span>
+                        <span className={`assigned-pill status-${statusClass}`}>
+                          {task.status}
+                        </span>
+                        {dueBadge && (
+                          <span className={`assigned-due-flag ${dueBadge.tone}`}>
+                            {dueBadge.label}
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="assigned-title">{task.activityTitle}</h3>
+
+                      <div className="assigned-meta">
+                        <span>🗓️ Due: {task.dueDate || "-"}</span>
+                        {task.assignedBy && (
+                          <span>· From {formatTeacherLabel(task.assignedBy)}</span>
+                        )}
+                        {isDone && <span>· Great job! ⭐</span>}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className={`assigned-open-btn ${isDone ? "done-btn" : ""}`}
+                      onClick={() => {
+                        playTapSound(accessibilitySettings.audioCues);
+                        navigate(targetPath);
+                      }}
+                    >
+                      {isDone ? "Play Again ↺" : "Open →"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+      {/* END - PART SYAHZANI (MODULE 5: ASSIGNED BY TEACHER) */}
 
       <section className="learning-section">
         <h2>Choose Your Adventure! 🎨</h2>

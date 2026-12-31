@@ -8,6 +8,12 @@ import { playActivityAudio } from "../../utils/activityAudio";
 import RewardCelebration from "../../components/rewards/RewardCelebration";
 import { getLearningQuestions } from "../../services/learningActivityService";
 
+// START - PART ZULAIKHA (MODULE 3: REWARD IMPORTS)
+import { useAuth } from "../../context/AuthContext";
+import { playActivityAudio } from "../../utils/activityAudio";
+import RewardCelebration from "../../components/rewards/RewardCelebration";
+// END - PART ZULAIKHA (MODULE 3: REWARD IMPORTS)
+
 import literacyIcon from "../../assets/cate1.png";
 import matchLettersIcon from "../../assets/l4.png";
 import completeWordIcon from "../../assets/L5.png";
@@ -18,6 +24,12 @@ import ballImage from "../../assets/L2.png";
 import catImage from "../../assets/L3.png";
 
 function LiteracyPages() {
+
+  // START - PART ZULAIKHA (MODULE 3: AUDIO ACCESSIBILITY SETTINGS)
+  const { accessibilitySettings } = useAuth();
+  const audioEnabled = accessibilitySettings.audioCues;
+  // END - PART ZULAIKHA (MODULE 3: AUDIO ACCESSIBILITY SETTINGS)
+  const navigate = useNavigate();
 
   const { accessibilitySettings } = useAuth();
   const audioEnabled = accessibilitySettings.audioCues;
@@ -216,11 +228,15 @@ finally {
 
     if (selectedAnswer === currentQuestion.answer) {
       setFeedback("Correct! Great job! 🎉");
+      // START - PART ZULAIKHA (MODULE 3: CORRECT ANSWER AUDIO)
       playActivityAudio("correct.wav", audioEnabled);
+      // END - PART ZULAIKHA (MODULE 3: CORRECT ANSWER AUDIO)
       setScore((previous) => previous + 1);
     } else {
       setFeedback("Not quite! Try the next one! 💪");
+      // START - PART ZULAIKHA (MODULE 3: WRONG ANSWER AUDIO)
       playActivityAudio("wrong.wav", audioEnabled);
+      // END - PART ZULAIKHA (MODULE 3: WRONG ANSWER AUDIO)
     }
   };
 
@@ -237,11 +253,15 @@ finally {
     if (newWord.length === currentQuestion.answer.length) {
       if (newWord === currentQuestion.answer) {
         setFeedback("Correct! Great job! 🎉");
+        // START - PART ZULAIKHA (MODULE 3: CORRECT ANSWER AUDIO)
         playActivityAudio("correct.wav", audioEnabled);
+        // END - PART ZULAIKHA (MODULE 3: CORRECT ANSWER AUDIO)
         setScore((previous) => previous + 1);
       } else {
         setFeedback("Not quite! Try again! 💪");
+        // START - PART ZULAIKHA (MODULE 3: WRONG ANSWER AUDIO)
         playActivityAudio("wrong.wav", audioEnabled);
+        // END - PART ZULAIKHA (MODULE 3: WRONG ANSWER AUDIO)
       }
     }
   };
@@ -278,7 +298,9 @@ finally {
       setFeedback("");
     } else {
       setFinished(true);
+      // START - PART ZULAIKHA (MODULE 3: COMPLETION CELEBRATION AUDIO)
       playActivityAudio("cheering.mp3", audioEnabled);
+      // END - PART ZULAIKHA (MODULE 3: COMPLETION CELEBRATION AUDIO)
       submitReward();
     }
   };
@@ -358,13 +380,16 @@ finally {
             <div className="literacy-result-icon">🏆</div>
             <h1>Activity Completed!</h1>
             <p>Well done! You have finished this activity.</p>
+
             <h2>Your Score: {score} / {selectedActivity.questions.length}</h2>
             {/* Display reward celebration after saving is complete */}
+            {/* START - PART ZULAIKHA (MODULE 3: REWARD DISPLAY) */}
             {rewardResult ? (
               <RewardCelebration
                 stars={rewardResult.reward.stars}
                 totalStars={rewardResult.totalStars}
               />
+              /* END - PART ZULAIKHA (MODULE 3: REWARD DISPLAY) */
             ) : rewardError ? (
               <p>{rewardError}</p>
             ) : (

@@ -1,4 +1,5 @@
-﻿// Reward celebration component
+﻿// START - PART ZULAIKHA (MODULE 3: REWARD CELEBRATION)
+// Reward celebration component
 import "./RewardCelebration.css";
 
 // Displays the earned stars and total accumulated stars.
@@ -36,3 +37,4 @@ function RewardCelebration({ stars, totalStars }) {
 }
 
 export default RewardCelebration;
+// END - PART ZULAIKHA (MODULE 3: REWARD CELEBRATION)

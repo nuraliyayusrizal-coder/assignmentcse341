@@ -548,3 +548,65 @@ body {
     padding: 25px 15px;
   }
 }
+
+/* START - PART ZULAIKHA (MODULE 3: STAR LEVEL PROGRESSION) */
+.level-card {
+  background: #fff7e8;
+  border: 2px solid #f2c879;
+  border-radius: 16px;
+  padding: 20px;
+  margin: 20px 0;
+}
+
+.level-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.level-header h3 {
+  margin: 0;
+  color: #704214;
+}
+
+.level-header p {
+  margin: 5px 0;
+  color: #93651f;
+  font-weight: 600;
+}
+
+.level-badge {
+  background: #ffe2a3;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-weight: bold;
+}
+
+.level-progress-info p {
+  font-size: 14px;
+  color: #704214;
+}
+
+.level-progress-bar {
+  width: 100%;
+  height: 14px;
+  background: #eadcc5;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.level-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f5bd45, #e68a24);
+  border-radius: 20px;
+  transition: width 0.5s ease;
+}
+
+.level-progress-text {
+  text-align: right;
+  font-size: 13px;
+  color: #704214;
+  margin-bottom: 0;
+}
+
+/* END - PART ZULAIKHA (MODULE 3: STAR LEVEL PROGRESSION) */

@@ -21,6 +21,10 @@ import CommunicationPages from "./Pages/Learning/CommunicationPages";
 import BasicLiving from "./Pages/Learning/BasicLiving";
 import SocialPages from "./Pages/Learning/SocialPages";
 
+// START - PART ZULAIKHA (MODULE 3: REWARDS PAGE IMPORT)
+import RewardsPage from "./Pages/RewardsPage";
+// END - PART ZULAIKHA (MODULE 3: REWARDS PAGE IMPORT)
+
 import "./App.css";
 
 function HomeRedirect() {
@@ -43,7 +47,9 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
 
+        {/* START - PART ZULAIKHA (MODULE 3: GLOBAL CLICK SOUND) */}
         <GlobalClickSound />
+        {/* END - PART ZULAIKHA (MODULE 3: GLOBAL CLICK SOUND) */}
 
         <IdleTimeoutGuard />
 
@@ -63,6 +69,19 @@ function App() {
               </ProtectedRoute>
             }
           />
+
+          {/* START - PART ZULAIKHA (MODULE 3: REWARDS PAGE ROUTE) */}
+          <Route
+            path="/rewards"
+            element={
+              <ProtectedRoute allowedRoles={["student"]}>
+                <RewardsPage />
+              </ProtectedRoute>
+            }
+          />
+          {/* END - PART ZULAIKHA (MODULE 3: REWARDS PAGE ROUTE) */}
+
+
           <Route
             path="/literacy"
             element={

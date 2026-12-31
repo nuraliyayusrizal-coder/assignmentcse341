@@ -1,3 +1,4 @@
+// START - PART ZULAIKHA (MODULE 3: ACTIVITY AUDIO)
 let currentAudio = null;
 
 export function playActivityAudio(fileName, enabled = true) {
@@ -11,3 +12,4 @@ export function playActivityAudio(fileName, enabled = true) {
   currentAudio = new Audio(`/audio/${fileName}`);
   currentAudio.play().catch(() => {});
 }
+// END - PART ZULAIKHA (MODULE 3: ACTIVITY AUDIO)

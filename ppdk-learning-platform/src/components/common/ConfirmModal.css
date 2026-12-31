@@ -1,0 +1,68 @@
+.confirm-modal-card {
+  text-align: center;
+  padding: 30px 28px;
+}
+
+.confirm-icon-circle {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: #ffecec;
+  border: 2px solid #f7c7c7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.9rem;
+}
+
+.confirm-modal-card h2 {
+  margin: 0 0 8px;
+  font-size: 1.4rem;
+  color: #49347c;
+}
+
+.confirm-message {
+  margin: 0 0 22px;
+  font-size: 0.96rem;
+  line-height: 1.5;
+  color: #5e4e80;
+}
+
+.confirm-error {
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.confirm-actions button {
+  min-width: 118px;
+}
+
+.ppdk-confirm-delete-btn {
+  padding: 11px 20px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: #dc4c4c;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.12s ease, transform 0.12s ease;
+}
+
+.ppdk-confirm-delete-btn:hover:not(:disabled) {
+  background: #c23939;
+  transform: translateY(-1px);
+}
+
+.ppdk-confirm-delete-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

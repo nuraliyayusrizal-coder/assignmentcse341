@@ -12,6 +12,26 @@ const ALLOWED_CATEGORIES = [
   "Social Skills",
 ];
 
+function scrambleWordLetters(word) {
+  const letters = String(word || "")
+    .toUpperCase()
+    .replace(/\s+/g, "")
+    .split("");
+  if (letters.length <= 1) return letters;
+
+  const original = letters.join("");
+  const arr = [...letters];
+  // Shuffle up to 8 times so tiles don't accidentally match the answer order
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    for (let i = arr.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    if (arr.join("") !== original) return arr;
+  }
+  return arr;
+}
+
 function mapQuestion(row) {
   return {
     id: row.id,
@@ -22,6 +42,7 @@ function mapQuestion(row) {
     optionB: row.option_b || "",
     optionC: row.option_c || "",
     correctAnswer: row.correct_answer,
+    letterTiles: Array.isArray(row.letter_tiles) ? row.letter_tiles : [],
     imageUrl: row.image_url || "",
     createdAt: row.created_at,
   };
@@ -66,6 +87,7 @@ function parseQuestionBody(body = {}) {
         option_b: null,
         option_c: null,
         correct_answer: word,
+        letter_tiles: scrambleWordLetters(word),
         image_url: imageUrl,
       },
     };
@@ -101,7 +123,7 @@ async function listQuestions(req, res, next) {
       let query = supabaseAdmin
         .from("learning_questions")
         .select(
-          "id, category, activity_name, question, option_a, option_b, option_c, correct_answer, image_url, created_at"
+          "id, category, activity_name, question, option_a, option_b, option_c, correct_answer, letter_tiles, image_url, created_at"
         )
         .order("created_at", { ascending: false });
 
@@ -136,7 +158,7 @@ async function createQuestion(req, res, next) {
         .from("learning_questions")
         .insert(parsed.data)
         .select(
-          "id, category, activity_name, question, option_a, option_b, option_c, correct_answer, image_url, created_at"
+          "id, category, activity_name, question, option_a, option_b, option_c, correct_answer, letter_tiles, image_url, created_at"
         )
         .single();
       if (error) return res.status(400).json({ error: error.message });
@@ -183,7 +205,7 @@ async function updateQuestion(req, res, next) {
         .update(parsed.data)
         .eq("id", id)
         .select(
-          "id, category, activity_name, question, option_a, option_b, option_c, correct_answer, image_url, created_at"
+          "id, category, activity_name, question, option_a, option_b, option_c, correct_answer, letter_tiles, image_url, created_at"
         )
         .single();
       if (error) return res.status(400).json({ error: error.message });

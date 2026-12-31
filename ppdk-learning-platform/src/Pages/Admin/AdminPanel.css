@@ -346,6 +346,14 @@
   box-shadow: 0 4px 10px rgba(116, 85, 189, 0.3);
 }
 
+.avatar-pick-btn.used {
+  opacity: 0.55;
+}
+
+.avatar-pick-btn.used.selected {
+  opacity: 1;
+}
+
 .form-help {
   display: block;
   margin-top: 4px;
@@ -368,6 +376,67 @@
   justify-content: flex-end;
   gap: 10px;
   margin-top: 14px;
+}
+
+.logs-filters-row {
+  justify-content: space-between;
+}
+
+.logs-filters-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.entries-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #5a468a;
+  margin-left: auto;
+}
+
+.entries-select {
+  width: auto;
+  min-width: 72px;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+}
+
+.logs-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1.5px solid #eee7fb;
+}
+
+.logs-entries-info {
+  font-size: 0.88rem;
+  color: #6b5a8e;
+}
+
+.logs-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logs-page-controls .row-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.logs-page-label {
+  font-size: 0.88rem;
+  color: #49347c;
+  white-space: nowrap;
 }
 
 @media (max-width: 720px) {

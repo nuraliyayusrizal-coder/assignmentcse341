@@ -6,6 +6,7 @@ const {
   hasServiceRole,
   supabaseAuth,
   supabaseAdmin,
+  createUserSupabaseClient,
 } = require("../config/supabase");
 const {
   DEFAULT_ACCESSIBILITY,
@@ -103,7 +104,8 @@ async function createStudent(req, res, next) {
     }
 
     if (isSupabaseConfigured) {
-      const { data, error } = await supabaseAdmin.rpc("admin_create_student", {
+      const userDb = createUserSupabaseClient(req.token);
+      const { data, error } = await userDb.rpc("admin_create_student", {
         p_student_code: cleanCode,
         p_name: cleanName,
         p_avatar_key: avatarKey,
@@ -119,6 +121,11 @@ async function createStudent(req, res, next) {
     const db = readDb();
     if (db.students.some((s) => s.studentCode.toUpperCase() === cleanCode)) {
       return res.status(409).json({ error: `Student ID ${cleanCode} already exists.` });
+    }
+    if (db.students.some((s) => verifySecret(cleanPin, s.pinHash))) {
+      return res.status(409).json({
+        error: "This PIN is already used by another student. Please choose a different 4-digit PIN.",
+      });
     }
 
     const row = {
@@ -210,7 +217,8 @@ async function resetStudentPin(req, res, next) {
     }
 
     if (isSupabaseConfigured) {
-      const { error } = await supabaseAdmin.rpc("admin_reset_student_pin", {
+      const userDb = createUserSupabaseClient(req.token);
+      const { error } = await userDb.rpc("admin_reset_student_pin", {
         p_student_id: id,
         p_new_pin: newPin,
       });
@@ -221,6 +229,11 @@ async function resetStudentPin(req, res, next) {
     const db = readDb();
     const idx = db.students.findIndex((s) => s.id === id);
     if (idx === -1) return res.status(404).json({ error: "Student not found." });
+    if (db.students.some((s) => s.id !== id && verifySecret(newPin, s.pinHash))) {
+      return res.status(409).json({
+        error: "This PIN is already used by another student. Please choose a different 4-digit PIN.",
+      });
+    }
     db.students[idx].pinHash = hashSecret(newPin);
     db.students[idx].failedPinAttempts = 0;
     db.students[idx].pinLockedUntil = null;
@@ -466,6 +479,24 @@ async function resetStaffPassword(req, res, next) {
           error: "SUPABASE_SERVICE_ROLE_KEY is required in backend/.env to reset staff passwords.",
         });
       }
+      const { data: targetData, error: targetErr } =
+        await supabaseAdmin.auth.admin.getUserById(id);
+      if (targetErr || !targetData?.user) {
+        return res.status(404).json({ error: "Staff account not found." });
+      }
+
+      if (targetData.user.email) {
+        const { error: sameCheckErr } = await supabaseAuth.auth.signInWithPassword({
+          email: targetData.user.email,
+          password: newPassword,
+        });
+        if (!sameCheckErr) {
+          return res.status(400).json({
+            error: "New password cannot be the same as the current password.",
+          });
+        }
+      }
+
       const { error } = await supabaseAdmin.auth.admin.updateUserById(id, {
         password: newPassword,
       });
@@ -476,6 +507,11 @@ async function resetStaffPassword(req, res, next) {
     const db = readDb();
     const idx = db.staff.findIndex((s) => s.id === id);
     if (idx === -1) return res.status(404).json({ error: "Staff account not found." });
+    if (verifySecret(newPassword, db.staff[idx].passwordHash)) {
+      return res.status(400).json({
+        error: "New password cannot be the same as the current password.",
+      });
+    }
     db.staff[idx].passwordHash = hashSecret(newPassword);
     writeDb(db);
     res.json({ ok: true });

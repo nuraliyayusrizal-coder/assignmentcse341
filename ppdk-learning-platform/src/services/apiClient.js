@@ -48,9 +48,11 @@ response = await fetch(`${API_BASE}${path}`, {
   cache: "no-store",
 });
   } catch {
-    throw new Error(
-      "Cannot reach the backend server (http://localhost:5000). Please start it in a second terminal with: cd backend && npm.cmd run dev"
-    );
+    const message =
+      typeof navigator !== "undefined" && !navigator.onLine
+        ? "No internet connection. Please check your connection and try again."
+        : "Unable to connect to the server right now. Please try again later.";
+    throw new Error(message);
   }
 
   let data;

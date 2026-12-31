@@ -192,6 +192,82 @@
   gap: 10px;
 }
 
+.count-helper-box {
+  background: #f5f0ff;
+  border: 1.5px solid #d9c9fa;
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.count-helper-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.count-helper-head strong {
+  font-size: 0.9rem;
+  color: #49347c;
+}
+
+.count-helper-head span {
+  font-size: 0.78rem;
+  color: #77649c;
+}
+
+.count-emoji-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.count-emoji-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  border: 2px solid transparent;
+  background: #ffffff;
+  font-size: 1.25rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.count-emoji-btn:hover {
+  background: #ebe2ff;
+}
+
+.count-emoji-btn.selected {
+  border-color: #7455bd;
+  background: #e5d8ff;
+}
+
+.count-stepper-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.count-stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.count-stepper strong {
+  min-width: 24px;
+  text-align: center;
+  font-size: 1.1rem;
+  color: #49347c;
+}
+
 @media (max-width: 860px) {
   .q-cards-grid {
     grid-template-columns: 1fr;

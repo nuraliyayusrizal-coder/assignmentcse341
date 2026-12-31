@@ -6,6 +6,7 @@ import {
   getQuestions,
   updateQuestion,
 } from "../../services/questionService";
+import ConfirmModal from "../../components/common/ConfirmModal";
 import "./ManageQuestions.css";
 
 const CATEGORIES = [
@@ -17,10 +18,145 @@ const CATEGORIES = [
   "Social Skills",
 ];
 
+const CATEGORY_ACTIVITIES = {
+  Literacy: ["Match the Letter", "Complete the Word", "Arrange the Letters"],
+  Numeracy: ["Count the Objects", "Choose the Number", "Simple Addition"],
+  Cognitive: ["Match the Colour", "What Is It Used For?", "Guess the Shape"],
+  Communication: [
+    "What Should I Say?",
+    "How Do You Feel?",
+    "Follow the Instructions",
+  ],
+  "Basic Living": ["Personal Hygiene", "Daily Routine", "Household Chores"],
+  "Social Skills": [
+    "Understanding Emotions",
+    "Making Friends",
+    "Social Situations",
+  ],
+};
+
+const ACTIVITY_PLACEHOLDERS = {
+  // Literacy
+  "Match the Letter": {
+    question: "e.g. What is the first letter of APPLE?",
+    options: ["e.g. A", "e.g. B", "e.g. C"],
+  },
+  "Complete the Word": {
+    question: "e.g. Complete the word: D_G",
+    options: ["e.g. O", "e.g. A", "e.g. E"],
+  },
+  "Arrange the Letters": {
+    question: "e.g. Arrange the letters to form the word!",
+    options: ["", "", ""],
+    targetWord: "e.g. AIRPLANE",
+  },
+  // Numeracy
+  "Count the Objects": {
+    question: "e.g. How many apples are there? 🍎🍎🍎",
+    options: ["e.g. 2", "e.g. 3", "e.g. 4"],
+  },
+  "Choose the Number": {
+    question: "e.g. Which number comes after 6?",
+    options: ["e.g. 5", "e.g. 7", "e.g. 8"],
+  },
+  "Simple Addition": {
+    question: "e.g. What is 3 + 2?",
+    options: ["e.g. 4", "e.g. 5", "e.g. 6"],
+  },
+  // Cognitive
+  "Match the Colour": {
+    question: "e.g. What colour is a lemon?",
+    options: ["e.g. Yellow", "e.g. Blue", "e.g. Red"],
+  },
+  "What Is It Used For?": {
+    question: "e.g. What is a pencil used for?",
+    options: ["e.g. Writing", "e.g. Eating", "e.g. Sleeping"],
+  },
+  "Guess the Shape": {
+    question: "e.g. Which shape has four equal sides?",
+    options: ["e.g. Circle", "e.g. Square", "e.g. Triangle"],
+  },
+  // Communication
+  "What Should I Say?": {
+    question: "e.g. What should you say when someone helps you?",
+    options: ["e.g. Thank you", "e.g. Go away", "e.g. Goodbye"],
+  },
+  "How Do You Feel?": {
+    question: "e.g. How do you feel when you win a star?",
+    options: ["e.g. Happy", "e.g. Sad", "e.g. Angry"],
+  },
+  "Follow the Instructions": {
+    question: 'e.g. What should you do when someone says "Wave hello"?',
+    options: ["e.g. Wave hello", "e.g. Close your eyes", "e.g. Sit down"],
+  },
+  // Basic Living
+  "Personal Hygiene": {
+    question: "e.g. What should you use to wash your hands?",
+    options: ["e.g. Soap and water", "e.g. Pencil", "e.g. Pillow"],
+  },
+  "Daily Routine": {
+    question: "e.g. What should you do after waking up?",
+    options: ["e.g. Brush your teeth", "e.g. Go to sleep", "e.g. Eat dinner"],
+  },
+  "Household Chores": {
+    question: "e.g. Where should you put dirty clothes?",
+    options: ["e.g. In the laundry basket", "e.g. On the floor", "e.g. On the table"],
+  },
+  // Social Skills
+  "Understanding Emotions": {
+    question: "e.g. How might your friend feel when they share a toy?",
+    options: ["e.g. Happy", "e.g. Angry", "e.g. Scared"],
+  },
+  "Making Friends": {
+    question: "e.g. What should you say when you meet a new friend?",
+    options: ["e.g. Hello, nice to meet you!", "e.g. Go away", "e.g. Be quiet"],
+  },
+  "Social Situations": {
+    question: "e.g. What should you do when someone is speaking?",
+    options: ["e.g. Listen carefully", "e.g. Shout loudly", "e.g. Walk away"],
+  },
+};
+
+const DEFAULT_PLACEHOLDERS = {
+  question: "Enter your question...",
+  options: ["e.g. Option A", "e.g. Option B", "e.g. Option C"],
+  targetWord: "e.g. TABLE",
+};
+
+const COUNT_OBJECTS = [
+  { emoji: "🍎", label: "apples" },
+  { emoji: "⭐", label: "stars" },
+  { emoji: "⚽", label: "balls" },
+  { emoji: "🚗", label: "cars" },
+  { emoji: "🍌", label: "bananas" },
+  { emoji: "🌸", label: "flowers" },
+  { emoji: "🐱", label: "cats" },
+  { emoji: "🎈", label: "balloons" },
+  { emoji: "🦆", label: "ducks" },
+  { emoji: "🦋", label: "butterflies" },
+  { emoji: "🍓", label: "strawberries" },
+  { emoji: "🐟", label: "fish" },
+];
+
+function buildCountQuestionFields(emoji, label, count) {
+  const safeCount = Math.min(Math.max(Number(count) || 1, 1), 10);
+  const start = safeCount <= 1 ? 1 : safeCount >= 10 ? 8 : safeCount - 1;
+  const options = [String(start), String(start + 1), String(start + 2)];
+  const correctIdx = options.indexOf(String(safeCount));
+  const keys = ["A", "B", "C"];
+  return {
+    question: `How many ${label} are there? ${emoji.repeat(safeCount)}`,
+    optionA: options[0],
+    optionB: options[1],
+    optionC: options[2],
+    correctKey: keys[correctIdx >= 0 ? correctIdx : 1],
+  };
+}
+
 const EMPTY_FORM = {
   questionType: "mcq", // 'mcq' | 'arrange'
   category: "Literacy",
-  activityName: "",
+  activityName: "Match the Letter",
   question: "",
   optionA: "",
   optionB: "",
@@ -48,6 +184,10 @@ function ManageQuestions() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [modalError, setModalError] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [countObject, setCountObject] = useState(COUNT_OBJECTS[0]);
+  const [countValue, setCountValue] = useState(3);
 
   const refreshQuestions = useCallback(async () => {
     setLoading(true);
@@ -87,10 +227,22 @@ function ManageQuestions() {
   }, []);
 
   const openCreate = () => {
+    const defaultCategory = categoryFilter !== "all" ? categoryFilter : "Literacy";
+    const defaultActivity = (CATEGORY_ACTIVITIES[defaultCategory] || [])[0] || "";
+    const isCount =
+      defaultCategory === "Numeracy" && defaultActivity === "Count the Objects";
     setEditingId(null);
+    setModalError("");
+    setCountObject(COUNT_OBJECTS[0]);
+    setCountValue(3);
     setForm({
       ...EMPTY_FORM,
-      category: categoryFilter !== "all" ? categoryFilter : "Literacy",
+      category: defaultCategory,
+      activityName: defaultActivity,
+      questionType: "mcq",
+      ...(isCount
+        ? buildCountQuestionFields(COUNT_OBJECTS[0].emoji, COUNT_OBJECTS[0].label, 3)
+        : {}),
     });
     setModalOpen(true);
   };
@@ -104,6 +256,7 @@ function ManageQuestions() {
     }
 
     setEditingId(item.id);
+    setModalError("");
     setForm({
       questionType: arrange ? "arrange" : "mcq",
       category: item.category,
@@ -121,7 +274,8 @@ function ManageQuestions() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    const isArrange = form.questionType === "arrange";
+    const isArrange =
+      form.category === "Literacy" && form.questionType === "arrange";
     const correctAnswer = isArrange
       ? form.targetWord.trim().toUpperCase()
       : form.correctKey === "B"
@@ -131,7 +285,7 @@ function ManageQuestions() {
           : form.optionA;
 
     const payload = {
-      questionType: form.questionType,
+      questionType: isArrange ? "arrange" : "mcq",
       category: form.category,
       activityName: form.activityName,
       question: form.question,
@@ -143,6 +297,7 @@ function ManageQuestions() {
     };
 
     setSaving(true);
+    setModalError("");
     setBanner({ type: "", text: "" });
     try {
       if (editingId) {
@@ -155,27 +310,31 @@ function ManageQuestions() {
       setModalOpen(false);
       await refreshQuestions();
     } catch (err) {
-      setBanner({
-        type: "error",
-        text: err.message || "Could not save question.",
-      });
+      setModalError(err.message || "Could not save question.");
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (item) => {
-    if (!window.confirm(`Delete question "${item.question}"?`)) return;
+  const handleDelete = (item) => {
+    setModalError("");
+    setDeleteTarget(item);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setSaving(true);
+    setModalError("");
     setBanner({ type: "", text: "" });
     try {
-      await deleteQuestion(item.id);
+      await deleteQuestion(deleteTarget.id);
+      setDeleteTarget(null);
       setBanner({ type: "success", text: "Question deleted." });
       await refreshQuestions();
     } catch (err) {
-      setBanner({
-        type: "error",
-        text: err.message || "Could not delete question.",
-      });
+      setModalError(err.message || "Could not delete question.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -208,6 +367,8 @@ function ManageQuestions() {
   });
   const hasFilters =
     Boolean(query) || categoryFilter !== "all" || activityFilter !== "all";
+  const activePlaceholders =
+    ACTIVITY_PLACEHOLDERS[form.activityName] || DEFAULT_PLACEHOLDERS;
 
   return (
     <div className="staff-page">
@@ -410,9 +571,35 @@ function ManageQuestions() {
                     id="q-category"
                     className="auth-input"
                     value={form.category}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, category: e.target.value }))
-                    }
+                    onChange={(e) => {
+                      const nextCat = e.target.value;
+                      const nextActivities = CATEGORY_ACTIVITIES[nextCat] || [];
+                      const firstAct = nextActivities[0] || "";
+                      const isCount =
+                        nextCat === "Numeracy" && firstAct === "Count the Objects";
+                      setForm((p) => ({
+                        ...p,
+                        category: nextCat,
+                        activityName: firstAct,
+                        questionType: "mcq",
+                        targetWord: "",
+                        ...(!editingId
+                          ? isCount
+                            ? buildCountQuestionFields(
+                                countObject.emoji,
+                                countObject.label,
+                                countValue
+                              )
+                            : {
+                                question: "",
+                                optionA: "",
+                                optionB: "",
+                                optionC: "",
+                                correctKey: "A",
+                              }
+                          : {}),
+                      }));
+                    }}
                   >
                     {CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -425,47 +612,148 @@ function ManageQuestions() {
                   <label className="auth-label" htmlFor="q-activity">
                     Activity Name
                   </label>
-                  <input
+                  <select
                     id="q-activity"
                     className="auth-input"
-                    placeholder="e.g. Match the Letters"
                     value={form.activityName}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, activityName: e.target.value }))
-                    }
+                    onChange={(e) => {
+                      const nextAct = e.target.value;
+                      const nextIsArrange =
+                        form.category === "Literacy" &&
+                        nextAct === "Arrange the Letters";
+                      const isCount =
+                        form.category === "Numeracy" &&
+                        nextAct === "Count the Objects";
+                      const wasCount =
+                        form.category === "Numeracy" &&
+                        form.activityName === "Count the Objects";
+                      const wasArrange =
+                        form.category === "Literacy" &&
+                        form.activityName === "Arrange the Letters";
+                      setForm((p) => ({
+                        ...p,
+                        activityName: nextAct,
+                        questionType: nextIsArrange ? "arrange" : "mcq",
+                        ...(!editingId && isCount
+                          ? buildCountQuestionFields(
+                              countObject.emoji,
+                              countObject.label,
+                              countValue
+                            )
+                          : !editingId && nextIsArrange
+                            ? {
+                                question: "Arrange the letters to form the word!",
+                                optionA: "",
+                                optionB: "",
+                                optionC: "",
+                                targetWord: "",
+                              }
+                            : !editingId && (wasCount || wasArrange)
+                              ? {
+                                  question: "",
+                                  optionA: "",
+                                  optionB: "",
+                                  optionC: "",
+                                  correctKey: "A",
+                                  targetWord: "",
+                                }
+                              : {}),
+                      }));
+                    }}
                     required
-                  />
+                  >
+                    {(() => {
+                      const presets = CATEGORY_ACTIVITIES[form.category] || [];
+                      const options =
+                        form.activityName && !presets.includes(form.activityName)
+                          ? [form.activityName, ...presets]
+                          : presets;
+                      return options.map((act) => (
+                        <option key={act} value={act}>
+                          {act}
+                        </option>
+                      ));
+                    })()}
+                  </select>
                 </div>
               </div>
 
-              <div>
-                <label className="auth-label" htmlFor="q-type">
-                  Question Type
-                </label>
-                <select
-                  id="q-type"
-                  className="auth-input"
-                  value={form.questionType}
-                  onChange={(e) => {
-                    const nextType = e.target.value;
-                    setForm((p) => ({
-                      ...p,
-                      questionType: nextType,
-                      activityName:
-                        nextType === "arrange" && !p.activityName
-                          ? "Arrange the Letters"
-                          : p.activityName,
-                      question:
-                        nextType === "arrange" && !p.question
-                          ? "Arrange the letters to form the word!"
-                          : p.question,
-                    }));
-                  }}
-                >
-                  <option value="mcq">Multiple Choice (3 Options: A, B, C)</option>
-                  <option value="arrange">Arrange the Letters (Word Tiles)</option>
-                </select>
-              </div>
+              {form.category === "Numeracy" &&
+                form.activityName === "Count the Objects" && (
+                  <div className="count-helper-box">
+                    <div className="count-helper-head">
+                      <strong>Quick Picture Counter</strong>
+                      <span>Auto-fills question &amp; answer to match!</span>
+                    </div>
+                    <div className="count-emoji-row">
+                      {COUNT_OBJECTS.map((obj) => (
+                        <button
+                          key={obj.label}
+                          type="button"
+                          title={obj.label}
+                          className={`count-emoji-btn ${countObject.label === obj.label ? "selected" : ""}`}
+                          onClick={() => {
+                            setCountObject(obj);
+                            setForm((p) => ({
+                              ...p,
+                              ...buildCountQuestionFields(
+                                obj.emoji,
+                                obj.label,
+                                countValue
+                              ),
+                            }));
+                          }}
+                        >
+                          {obj.emoji}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="count-stepper-row">
+                      <span className="auth-label" style={{ margin: 0 }}>
+                        How many {countObject.label}?
+                      </span>
+                      <div className="count-stepper">
+                        <button
+                          type="button"
+                          className="row-btn"
+                          onClick={() => {
+                            const next = Math.max(1, countValue - 1);
+                            setCountValue(next);
+                            setForm((p) => ({
+                              ...p,
+                              ...buildCountQuestionFields(
+                                countObject.emoji,
+                                countObject.label,
+                                next
+                              ),
+                            }));
+                          }}
+                        >
+                          −
+                        </button>
+                        <strong>{countValue}</strong>
+                        <button
+                          type="button"
+                          className="row-btn"
+                          onClick={() => {
+                            const next = Math.min(10, countValue + 1);
+                            setCountValue(next);
+                            setForm((p) => ({
+                              ...p,
+                              ...buildCountQuestionFields(
+                                countObject.emoji,
+                                countObject.label,
+                                next
+                              ),
+                            }));
+                          }}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
               <div>
                 <label className="auth-label" htmlFor="q-text">
@@ -475,7 +763,7 @@ function ManageQuestions() {
                   id="q-text"
                   className="auth-input profile-textarea"
                   rows={2}
-                  placeholder="e.g. What is the first letter of APPLE?"
+                  placeholder={activePlaceholders.question}
                   value={form.question}
                   onChange={(e) =>
                     setForm((p) => ({ ...p, question: e.target.value }))
@@ -484,7 +772,7 @@ function ManageQuestions() {
                 />
               </div>
 
-              {form.questionType === "arrange" ? (
+              {form.category === "Literacy" && form.questionType === "arrange" ? (
                 <div className="form-two-col">
                   <div>
                     <label className="auth-label" htmlFor="q-target-word">
@@ -493,7 +781,7 @@ function ManageQuestions() {
                     <input
                       id="q-target-word"
                       className="auth-input"
-                      placeholder="e.g. AIRPLANE"
+                      placeholder={activePlaceholders.targetWord || "e.g. AIRPLANE"}
                       value={form.targetWord}
                       onChange={(e) =>
                         setForm((p) => ({
@@ -530,7 +818,7 @@ function ManageQuestions() {
                       <input
                         id="q-opt-a"
                         className="auth-input"
-                        placeholder="e.g. A"
+                        placeholder={activePlaceholders.options[0]}
                         value={form.optionA}
                         onChange={(e) =>
                           setForm((p) => ({ ...p, optionA: e.target.value }))
@@ -545,7 +833,7 @@ function ManageQuestions() {
                       <input
                         id="q-opt-b"
                         className="auth-input"
-                        placeholder="e.g. B"
+                        placeholder={activePlaceholders.options[1]}
                         value={form.optionB}
                         onChange={(e) =>
                           setForm((p) => ({ ...p, optionB: e.target.value }))
@@ -560,7 +848,7 @@ function ManageQuestions() {
                       <input
                         id="q-opt-c"
                         className="auth-input"
-                        placeholder="e.g. C"
+                        placeholder={activePlaceholders.options[2]}
                         value={form.optionC}
                         onChange={(e) =>
                           setForm((p) => ({ ...p, optionC: e.target.value }))
@@ -613,11 +901,20 @@ function ManageQuestions() {
                 </>
               )}
 
+              {modalError && (
+                <div className="auth-error-box" role="alert">
+                  {modalError}
+                </div>
+              )}
+
               <div className="modal-actions">
                 <button
                   type="button"
                   className="ppdk-secondary-btn"
-                  onClick={() => setModalOpen(false)}
+                  onClick={() => {
+                    setModalError("");
+                    setModalOpen(false);
+                  }}
                   disabled={saving}
                 >
                   Cancel
@@ -630,6 +927,24 @@ function ManageQuestions() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Question?"
+        message={
+          deleteTarget
+            ? `Are you sure you want to delete "${deleteTarget.question}"? This action cannot be undone.`
+            : ""
+        }
+        confirmLabel="Delete"
+        loading={saving}
+        error={modalError}
+        onCancel={() => {
+          setModalError("");
+          setDeleteTarget(null);
+        }}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

@@ -47,6 +47,7 @@ import {
   STUDENT_AVATARS,
   getAvatarMeta,
 } from "../../constants/avatars";
+import ConfirmModal from "../../components/common/ConfirmModal";
 import "./AdminPanel.css";
 
 const EMPTY_STUDENT_FORM = {
@@ -78,6 +79,16 @@ function getNextCode(prefix, rows, key) {
   return `${prefix}-${String(maxNum + 1).padStart(3, "0")}`;
 }
 
+function getPagination(items, page, pageSize) {
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const startIdx = (safePage - 1) * pageSize;
+  const pageItems = items.slice(startIdx, startIdx + pageSize);
+  const showingFrom = items.length === 0 ? 0 : startIdx + 1;
+  const showingTo = Math.min(startIdx + pageSize, items.length);
+  return { totalPages, safePage, pageItems, showingFrom, showingTo };
+}
+
 function AdminPanel() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -94,6 +105,12 @@ function AdminPanel() {
   const [roleFilter, setRoleFilter] = useState("all");
   const [eventFilter, setEventFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("");
+  const [studentsPageSize, setStudentsPageSize] = useState(10);
+  const [studentsPage, setStudentsPage] = useState(1);
+  const [staffPageSize, setStaffPageSize] = useState(10);
+  const [staffPage, setStaffPage] = useState(1);
+  const [logsPageSize, setLogsPageSize] = useState(10);
+  const [logsPage, setLogsPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [banner, setBanner] = useState({ type: "", text: "" });
 
@@ -116,6 +133,8 @@ function AdminPanel() {
   const [staffForm, setStaffForm] = useState(EMPTY_STAFF_FORM);
 
   const [saving, setSaving] = useState(false);
+  const [modalError, setModalError] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState(null); // { type: 'student' | 'staff', item }
 
   const loadLogs = useCallback(async () => {
     setLogsLoading(true);
@@ -181,12 +200,14 @@ function AdminPanel() {
   const openCreateStudent = () => {
     const nextCode = getNextCode("STU", students, "studentCode");
     setEditingStudentId(null);
+    setModalError("");
     setStudentForm({ ...EMPTY_STUDENT_FORM, studentCode: nextCode });
     setStudentModalOpen(true);
   };
 
   const openEditStudent = (student) => {
     setEditingStudentId(student.id);
+    setModalError("");
     setStudentForm({
       studentCode: student.studentCode,
       name: student.name,
@@ -202,6 +223,7 @@ function AdminPanel() {
   const handleSaveStudent = async (e) => {
     e.preventDefault();
     setSaving(true);
+    setModalError("");
     setBanner({ type: "", text: "" });
     try {
       if (editingStudentId) {
@@ -209,12 +231,12 @@ function AdminPanel() {
         showSuccess(`Updated student account for ${studentForm.name}.`);
       } else {
         await createStudent(studentForm);
-        showSuccess(`Created student account for ${studentForm.name} (PIN hashed).`);
+        showSuccess(`Created student account for ${studentForm.name}.`);
       }
       setStudentModalOpen(false);
       await refreshAll();
     } catch (err) {
-      showError(err.message || "Could not save student.");
+      setModalError(err.message || "Could not save student.");
     } finally {
       setSaving(false);
     }
@@ -224,34 +246,28 @@ function AdminPanel() {
     e.preventDefault();
     if (!pinTarget) return;
     setSaving(true);
+    setModalError("");
     try {
       await resetStudentPin(pinTarget.id, newPin);
       showSuccess(`Reset PIN for ${pinTarget.name}. Old sessions revoked.`);
       setPinTarget(null);
       setNewPin("");
     } catch (err) {
-      showError(err.message || "Could not reset PIN.");
+      setModalError(err.message || "Could not reset PIN.");
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDeleteStudent = async (student) => {
-    if (!window.confirm(`Delete student account "${student.name}" (${student.studentCode})?`)) {
-      return;
-    }
-    try {
-      await deleteStudent(student.id);
-      showSuccess(`Deleted student account for ${student.name}.`);
-      await refreshAll();
-    } catch (err) {
-      showError(err.message || "Could not delete student.");
-    }
+  const handleDeleteStudent = (student) => {
+    setModalError("");
+    setDeleteTarget({ type: "student", item: student });
   };
 
   // --- Staff actions ---
   const openCreateStaff = () => {
     setEditingStaffId(null);
+    setModalError("");
     setStaffForm({
       ...EMPTY_STAFF_FORM,
       role: "teacher",
@@ -262,6 +278,7 @@ function AdminPanel() {
 
   const openEditStaff = (member) => {
     setEditingStaffId(member.id);
+    setModalError("");
     setStaffForm({
       staffCode: member.staffCode || "",
       name: member.name,
@@ -277,6 +294,7 @@ function AdminPanel() {
   const handleSaveStaff = async (e) => {
     e.preventDefault();
     setSaving(true);
+    setModalError("");
     setBanner({ type: "", text: "" });
     try {
       if (editingStaffId) {
@@ -289,7 +307,7 @@ function AdminPanel() {
       setStaffModalOpen(false);
       await refreshAll();
     } catch (err) {
-      showError(err.message || "Could not save staff account.");
+      setModalError(err.message || "Could not save staff account.");
     } finally {
       setSaving(false);
     }
@@ -299,6 +317,7 @@ function AdminPanel() {
     e.preventDefault();
     if (!pwTarget) return;
     setSaving(true);
+    setModalError("");
     setBanner({ type: "", text: "" });
     try {
       await resetStaffPassword(pwTarget.id, newStaffPassword);
@@ -306,26 +325,39 @@ function AdminPanel() {
       setPwTarget(null);
       setNewStaffPassword("");
     } catch (err) {
-      showError(err.message || "Could not reset password.");
+      setModalError(err.message || "Could not reset password.");
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDeleteStaff = async (member) => {
+  const handleDeleteStaff = (member) => {
     if (member.id === user?.id) {
       showError("You cannot delete your own active administrator account.");
       return;
     }
-    if (!window.confirm(`Remove staff account "${member.name}" (${member.email})?`)) {
-      return;
-    }
+    setModalError("");
+    setDeleteTarget({ type: "staff", item: member });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setSaving(true);
+    setModalError("");
     try {
-      await deleteStaffProfile(member.id);
-      showSuccess(`Removed staff account for ${member.name}.`);
+      if (deleteTarget.type === "student") {
+        await deleteStudent(deleteTarget.item.id);
+        showSuccess(`Deleted student account for ${deleteTarget.item.name}.`);
+      } else {
+        await deleteStaffProfile(deleteTarget.item.id);
+        showSuccess(`Removed staff account for ${deleteTarget.item.name}.`);
+      }
+      setDeleteTarget(null);
       await refreshAll();
     } catch (err) {
-      showError(err.message || "Could not remove staff account.");
+      setModalError(err.message || "Could not delete account.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -377,6 +409,60 @@ function AdminPanel() {
   });
   const hasActiveLogFilters =
     Boolean(query) || eventFilter !== "all" || Boolean(dateFilter);
+  const studentsPager = getPagination(filteredStudents, studentsPage, studentsPageSize);
+  const staffPager = getPagination(filteredStaff, staffPage, staffPageSize);
+  const logsPager = getPagination(filteredLogs, logsPage, logsPageSize);
+
+  const renderEntriesControl = (pageSize, setPageSize, setPage, ariaLabel) => (
+    <label className="entries-control">
+      <span>Show</span>
+      <select
+        className="auth-input entries-select"
+        aria-label={ariaLabel}
+        value={pageSize}
+        onChange={(e) => {
+          setPageSize(Number(e.target.value));
+          setPage(1);
+        }}
+      >
+        <option value={10}>10</option>
+        <option value={20}>20</option>
+        <option value={50}>50</option>
+      </select>
+      <span>entries</span>
+    </label>
+  );
+
+  const renderPaginationBar = (pager, filteredCount, totalCount, setPage) => (
+    <div className="logs-pagination">
+      <span className="logs-entries-info">
+        Showing <strong>{pager.showingFrom}</strong>–<strong>{pager.showingTo}</strong> of{" "}
+        <strong>{filteredCount}</strong> entries
+        {filteredCount !== totalCount && ` (filtered from ${totalCount})`}
+      </span>
+      <div className="logs-page-controls">
+        <button
+          type="button"
+          className="row-btn"
+          onClick={() => setPage(Math.max(1, pager.safePage - 1))}
+          disabled={pager.safePage <= 1}
+        >
+          ← Prev
+        </button>
+        <span className="logs-page-label">
+          Page <strong>{pager.safePage}</strong> of <strong>{pager.totalPages}</strong>
+        </span>
+        <button
+          type="button"
+          className="row-btn"
+          onClick={() => setPage(Math.min(pager.totalPages, pager.safePage + 1))}
+          disabled={pager.safePage >= pager.totalPages}
+        >
+          Next →
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="staff-page">
@@ -466,10 +552,11 @@ function AdminPanel() {
               className={`tab-btn ${tab === "logs" ? "active" : ""}`}
               onClick={() => {
                 setTab("logs");
+                setLogsPage(1);
                 loadLogs();
               }}
             >
-              Login Logs ({logs.length})
+              Login Logs
             </button>
           </div>
 
@@ -485,7 +572,12 @@ function AdminPanel() {
                     : "Search name, ID, email..."
               }
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setStudentsPage(1);
+                setStaffPage(1);
+                setLogsPage(1);
+              }}
             />
             {tab === "students" ? (
               <button
@@ -507,7 +599,10 @@ function AdminPanel() {
               <button
                 type="button"
                 className="ppdk-secondary-btn"
-                onClick={loadLogs}
+                onClick={() => {
+                  setLogsPage(1);
+                  loadLogs();
+                }}
                 disabled={logsLoading}
               >
                 {logsLoading ? "Refreshing..." : "Refresh Logs"}
@@ -520,47 +615,63 @@ function AdminPanel() {
           <p className="staff-empty">Loading accounts...</p>
         ) : tab === "students" ? (
           <>
-            <div className="student-filters">
-              <select
-                className="auth-input filter-select"
-                aria-label="Filter by support needs"
-                value={supportFilter}
-                onChange={(e) => setSupportFilter(e.target.value)}
-              >
-                <option value="all">All Support Needs</option>
-                {SPECIAL_NEED_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                className="auth-input filter-select"
-                aria-label="Filter by learning preference"
-                value={preferenceFilter}
-                onChange={(e) => setPreferenceFilter(e.target.value)}
-              >
-                <option value="all">All Learning Preferences</option>
-                {LEARNING_PREFERENCE_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-
-              {hasActiveStudentFilters && (
-                <button
-                  type="button"
-                  className="row-btn"
-                  onClick={() => {
-                    setSearch("");
-                    setSupportFilter("all");
-                    setPreferenceFilter("all");
+            <div className="student-filters logs-filters-row">
+              <div className="logs-filters-left">
+                <select
+                  className="auth-input filter-select"
+                  aria-label="Filter by support needs"
+                  value={supportFilter}
+                  onChange={(e) => {
+                    setSupportFilter(e.target.value);
+                    setStudentsPage(1);
                   }}
                 >
-                  Clear Filters
-                </button>
+                  <option value="all">All Support Needs</option>
+                  {SPECIAL_NEED_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  className="auth-input filter-select"
+                  aria-label="Filter by learning preference"
+                  value={preferenceFilter}
+                  onChange={(e) => {
+                    setPreferenceFilter(e.target.value);
+                    setStudentsPage(1);
+                  }}
+                >
+                  <option value="all">All Learning Preferences</option>
+                  {LEARNING_PREFERENCE_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+
+                {hasActiveStudentFilters && (
+                  <button
+                    type="button"
+                    className="row-btn"
+                    onClick={() => {
+                      setSearch("");
+                      setSupportFilter("all");
+                      setPreferenceFilter("all");
+                      setStudentsPage(1);
+                    }}
+                  >
+                    Clear Filters
+                  </button>
+                )}
+              </div>
+
+              {renderEntriesControl(
+                studentsPageSize,
+                setStudentsPageSize,
+                setStudentsPage,
+                "Student entries per page"
               )}
             </div>
 
@@ -577,14 +688,14 @@ function AdminPanel() {
                 </tr>
               </thead>
               <tbody>
-                {filteredStudents.length === 0 ? (
+                {studentsPager.pageItems.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="table-empty">
                       No matching student accounts.
                     </td>
                   </tr>
                 ) : (
-                  filteredStudents.map((student) => {
+                  studentsPager.pageItems.map((student) => {
                     const avatar = getAvatarMeta(student.avatarKey);
                     return (
                       <tr key={student.id}>
@@ -622,6 +733,7 @@ function AdminPanel() {
                               type="button"
                               className="row-btn"
                               onClick={() => {
+                                setModalError("");
                                 setPinTarget(student);
                                 setNewPin("");
                               }}
@@ -644,32 +756,52 @@ function AdminPanel() {
               </tbody>
             </table>
             </div>
+
+            {renderPaginationBar(
+              studentsPager,
+              filteredStudents.length,
+              students.length,
+              setStudentsPage
+            )}
           </>
         ) : tab === "staff" ? (
           <>
-            <div className="student-filters">
-              <select
-                className="auth-input filter-select"
-                aria-label="Filter by staff role"
-                value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value)}
-              >
-                <option value="all">All Roles</option>
-                <option value="teacher">Teacher</option>
-                <option value="admin">Administrator</option>
-              </select>
-
-              {hasActiveStaffFilters && (
-                <button
-                  type="button"
-                  className="row-btn"
-                  onClick={() => {
-                    setSearch("");
-                    setRoleFilter("all");
+            <div className="student-filters logs-filters-row">
+              <div className="logs-filters-left">
+                <select
+                  className="auth-input filter-select"
+                  aria-label="Filter by staff role"
+                  value={roleFilter}
+                  onChange={(e) => {
+                    setRoleFilter(e.target.value);
+                    setStaffPage(1);
                   }}
                 >
-                  Clear Filters
-                </button>
+                  <option value="all">All Roles</option>
+                  <option value="teacher">Teacher</option>
+                  <option value="admin">Administrator</option>
+                </select>
+
+                {hasActiveStaffFilters && (
+                  <button
+                    type="button"
+                    className="row-btn"
+                    onClick={() => {
+                      setSearch("");
+                      setRoleFilter("all");
+                      setStaffPage(1);
+                    }}
+                  >
+                    Clear Filters
+                  </button>
+                )}
+              </div>
+
+              {renderEntriesControl(
+                staffPageSize,
+                setStaffPageSize,
+                setStaffPage,
+                "Staff entries per page"
               )}
             </div>
 
@@ -686,14 +818,14 @@ function AdminPanel() {
                 </tr>
               </thead>
               <tbody>
-                {filteredStaff.length === 0 ? (
+                {staffPager.pageItems.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="table-empty">
                       No matching staff accounts.
                     </td>
                   </tr>
                 ) : (
-                  filteredStaff.map((member) => (
+                  staffPager.pageItems.map((member) => (
                     <tr key={member.id}>
                       <td>
                         <strong>{member.name}</strong>
@@ -730,6 +862,7 @@ function AdminPanel() {
                             type="button"
                             className="row-btn"
                             onClick={() => {
+                              setModalError("");
                               setPwTarget(member);
                               setNewStaffPassword("");
                             }}
@@ -752,44 +885,67 @@ function AdminPanel() {
               </tbody>
             </table>
             </div>
+
+            {renderPaginationBar(
+              staffPager,
+              filteredStaff.length,
+              staff.length,
+              setStaffPage
+            )}
           </>
         ) : (
           <>
-            <div className="student-filters">
-              <select
-                className="auth-input filter-select"
-                aria-label="Filter by login event"
-                value={eventFilter}
-                onChange={(e) => setEventFilter(e.target.value)}
-              >
-                <option value="all">All Events</option>
-                {Object.entries(EVENT_LABELS).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-
-              <input
-                type="date"
-                className="auth-input filter-select"
-                aria-label="Filter by date"
-                value={dateFilter}
-                onChange={(e) => setDateFilter(e.target.value)}
-              />
-
-              {hasActiveLogFilters && (
-                <button
-                  type="button"
-                  className="row-btn"
-                  onClick={() => {
-                    setSearch("");
-                    setEventFilter("all");
-                    setDateFilter("");
+            <div className="student-filters logs-filters-row">
+              <div className="logs-filters-left">
+                <select
+                  className="auth-input filter-select"
+                  aria-label="Filter by login event"
+                  value={eventFilter}
+                  onChange={(e) => {
+                    setEventFilter(e.target.value);
+                    setLogsPage(1);
                   }}
                 >
-                  Clear Filters
-                </button>
+                  <option value="all">All Events</option>
+                  {Object.entries(EVENT_LABELS).map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+
+                <input
+                  type="date"
+                  className="auth-input filter-select"
+                  aria-label="Filter by date"
+                  value={dateFilter}
+                  onChange={(e) => {
+                    setDateFilter(e.target.value);
+                    setLogsPage(1);
+                  }}
+                />
+
+                {hasActiveLogFilters && (
+                  <button
+                    type="button"
+                    className="row-btn"
+                    onClick={() => {
+                      setSearch("");
+                      setEventFilter("all");
+                      setDateFilter("");
+                      setLogsPage(1);
+                    }}
+                  >
+                    Clear Filters
+                  </button>
+                )}
+              </div>
+
+              {renderEntriesControl(
+                logsPageSize,
+                setLogsPageSize,
+                setLogsPage,
+                "Entries per page"
               )}
             </div>
 
@@ -812,14 +968,16 @@ function AdminPanel() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredLogs.length === 0 ? (
+                  {logsPager.pageItems.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="table-empty">
-                        No login activity recorded yet.
+                        {logs.length === 0
+                          ? "No login activity recorded yet."
+                          : "No login logs match your current filters."}
                       </td>
                     </tr>
                   ) : (
-                    filteredLogs.map((log) => (
+                    logsPager.pageItems.map((log) => (
                       <tr key={log.id}>
                         <td className="log-time">{formatLogTime(log.createdAt)}</td>
                         <td>
@@ -846,6 +1004,14 @@ function AdminPanel() {
               </table>
             )}
             </div>
+
+            {!logsError && !(logsLoading && logs.length === 0) &&
+              renderPaginationBar(
+                logsPager,
+                filteredLogs.length,
+                logs.length,
+                setLogsPage
+              )}
           </>
         )}
       </section>
@@ -885,21 +1051,43 @@ function AdminPanel() {
 
               <label className="auth-label">Choose Friendly Avatar</label>
               <div className="avatar-picker-row">
-                {STUDENT_AVATARS.map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    title={item.label}
-                    className={`avatar-pick-btn ${studentForm.avatarKey === item.key ? "selected" : ""}`}
-                    style={{ backgroundColor: item.bg }}
-                    onClick={() =>
-                      setStudentForm((p) => ({ ...p, avatarKey: item.key }))
-                    }
-                  >
-                    {item.emoji}
-                  </button>
-                ))}
+                {STUDENT_AVATARS.map((item) => {
+                  const usedBy = students.find(
+                    (s) => s.avatarKey === item.key && s.id !== editingStudentId
+                  );
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      title={
+                        usedBy
+                          ? `${item.label} (used by ${usedBy.name})`
+                          : item.label
+                      }
+                      className={`avatar-pick-btn ${studentForm.avatarKey === item.key ? "selected" : ""} ${usedBy ? "used" : ""}`}
+                      style={{ backgroundColor: item.bg }}
+                      onClick={() =>
+                        setStudentForm((p) => ({ ...p, avatarKey: item.key }))
+                      }
+                    >
+                      {item.emoji}
+                    </button>
+                  );
+                })}
               </div>
+              {(() => {
+                const usedBy = students.find(
+                  (s) =>
+                    s.avatarKey === studentForm.avatarKey &&
+                    s.id !== editingStudentId
+                );
+                return usedBy ? (
+                  <small className="form-help">
+                    Already chosen by <strong>{usedBy.name}</strong> — consider
+                    picking another avatar.
+                  </small>
+                ) : null;
+              })()}
 
               {!editingStudentId && (
                 <div>
@@ -919,9 +1107,6 @@ function AdminPanel() {
                     }
                     required
                   />
-                  <small className="form-help">
-                    Stored securely as a hash — never saved in plaintext.
-                  </small>
                 </div>
               )}
 
@@ -979,11 +1164,20 @@ function AdminPanel() {
                 </label>
               )}
 
+              {modalError && (
+                <div className="auth-error-box" role="alert">
+                  {modalError}
+                </div>
+              )}
+
               <div className="modal-actions">
                 <button
                   type="button"
                   className="ppdk-secondary-btn"
-                  onClick={() => setStudentModalOpen(false)}
+                  onClick={() => {
+                    setModalError("");
+                    setStudentModalOpen(false);
+                  }}
                 >
                   Cancel
                 </button>
@@ -1002,8 +1196,7 @@ function AdminPanel() {
           <div className="modal-card small">
             <h2>Reset PIN for {pinTarget.name}</h2>
             <p className="staff-hint">
-              Enter a new 4-digit PIN. It will be hashed and existing sessions
-              will be logged out.
+              Enter a new 4-digit PIN. Existing sessions will be logged out.
             </p>
             <form className="auth-form" onSubmit={handleResetPin}>
               <label className="auth-label">New 4-Digit PIN</label>
@@ -1019,11 +1212,19 @@ function AdminPanel() {
                 }
                 required
               />
+              {modalError && (
+                <div className="auth-error-box" role="alert">
+                  {modalError}
+                </div>
+              )}
               <div className="modal-actions">
                 <button
                   type="button"
                   className="ppdk-secondary-btn"
-                  onClick={() => setPinTarget(null)}
+                  onClick={() => {
+                    setModalError("");
+                    setPinTarget(null);
+                  }}
                 >
                   Cancel
                 </button>
@@ -1057,11 +1258,19 @@ function AdminPanel() {
                 onChange={(e) => setNewStaffPassword(e.target.value)}
                 required
               />
+              {modalError && (
+                <div className="auth-error-box" role="alert">
+                  {modalError}
+                </div>
+              )}
               <div className="modal-actions">
                 <button
                   type="button"
                   className="ppdk-secondary-btn"
-                  onClick={() => setPwTarget(null)}
+                  onClick={() => {
+                    setModalError("");
+                    setPwTarget(null);
+                  }}
                 >
                   Cancel
                 </button>
@@ -1183,11 +1392,20 @@ function AdminPanel() {
                 </label>
               )}
 
+              {modalError && (
+                <div className="auth-error-box" role="alert">
+                  {modalError}
+                </div>
+              )}
+
               <div className="modal-actions">
                 <button
                   type="button"
                   className="ppdk-secondary-btn"
-                  onClick={() => setStaffModalOpen(false)}
+                  onClick={() => {
+                    setModalError("");
+                    setStaffModalOpen(false);
+                  }}
                 >
                   Cancel
                 </button>
@@ -1199,6 +1417,30 @@ function AdminPanel() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title={
+          deleteTarget?.type === "student"
+            ? "Delete Student Account?"
+            : "Remove Staff Account?"
+        }
+        message={
+          deleteTarget?.type === "student"
+            ? `Are you sure you want to delete "${deleteTarget.item.name}" (${deleteTarget.item.studentCode})? This action cannot be undone.`
+            : deleteTarget
+              ? `Are you sure you want to remove "${deleteTarget.item.name}" (${deleteTarget.item.email})? This action cannot be undone.`
+              : ""
+        }
+        confirmLabel={deleteTarget?.type === "student" ? "Delete" : "Remove"}
+        loading={saving}
+        error={modalError}
+        onCancel={() => {
+          setModalError("");
+          setDeleteTarget(null);
+        }}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

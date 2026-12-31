@@ -175,40 +175,6 @@
   line-height: 1.45;
 }
 
-.teacher-bottom-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 360px));
-  gap: 20px;
-}
-
-.question-link-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 0;
-}
-
-.q-panel-icon {
-  width: 50px;
-  height: 50px;
-  border-radius: 15px;
-  background: #f0eaff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
-}
-
-.question-link-panel h2 {
-  margin: 0;
-}
-
-.question-link-panel p {
-  margin: 0 0 6px;
-  line-height: 1.45;
-}
-
 @media (max-width: 720px) {
   .staff-page {
     padding: 18px 16px 40px;
@@ -421,24 +387,6 @@
   margin-bottom: 8px;
 }
 
-@media print {
-  .no-print {
-    display: none !important;
-  }
-
-  .staff-page {
-    padding: 0;
-    max-width: 100%;
-  }
-
-  .staff-panel,
-  .kpi-card,
-  .report-card {
-    box-shadow: none;
-    break-inside: avoid;
-  }
-}
-
 .report-card-tools {
   display: flex;
   align-items: center;
@@ -470,4 +418,69 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+
+@media print {
+  .no-print,
+  .staff-topbar {
+    display: none !important;
+  }
+
+  .print-only-header {
+    display: block !important;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #49347c;
+  }
+
+  .staff-page {
+    padding: 0;
+    max-width: 100%;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .staff-panel {
+    margin-top: 0;
+    margin-bottom: 12px;
+    padding: 14px 16px;
+    box-shadow: none;
+    background: #ffffff;
+  }
+
+  .staff-panel-head {
+    margin-bottom: 10px;
+  }
+
+  /* Sentiasa memanjang 1 lajur supaya kad tak jadi kotak kecil */
+  .report-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .kpi-card {
+    box-shadow: none;
+    background: #ffffff;
+    break-inside: avoid;
+  }
+
+  .report-card {
+    box-shadow: none;
+    background: #ffffff;
+    padding: 14px 16px;
+    border-radius: 14px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Mod print satu murid sahaja */
+  .staff-page.printing-single-report .kpi-grid,
+  .staff-page.printing-single-report .report-card:not(.is-printing) {
+    display: none !important;
+  }
 }

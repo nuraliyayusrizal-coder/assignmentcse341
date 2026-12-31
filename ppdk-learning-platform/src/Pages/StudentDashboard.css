@@ -610,3 +610,242 @@ body {
 }
 
 /* END - PART ZULAIKHA (MODULE 3: STAR LEVEL PROGRESSION) */
+
+/* START - PART SYAHZANI (MODULE 5: ASSIGNED BY TEACHER) */
+.assigned-section {
+  position: relative;
+  z-index: 2;
+  margin: 28px auto 48px;
+  padding: 22px 26px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border: 2px solid rgba(139, 92, 246, 0.18);
+  box-shadow: 0 10px 28px rgba(73, 52, 124, 0.08);
+}
+
+.assigned-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.assigned-heading-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.assigned-header h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  color: #49347c;
+}
+
+.assigned-count {
+  background: #ede9fe;
+  color: #5b21b6;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+.assigned-filter-btn {
+  border: 1.5px solid #d8b4fe;
+  background: #faf5ff;
+  color: #5b21b6;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.assigned-filter-btn.active {
+  background: #6d28d9;
+  color: #ffffff;
+  border-color: #6d28d9;
+}
+
+.assigned-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.assigned-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #ffffff 0%, #fcfaff 100%);
+  border: 1.5px solid #e4d8ff;
+  box-shadow: 0 4px 14px rgba(73, 52, 124, 0.06);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.assigned-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(73, 52, 124, 0.12);
+}
+
+.assigned-card.is-done {
+  border-color: #bbf7d0;
+  background: linear-gradient(180deg, #ffffff 0%, #f4fdf7 100%);
+}
+
+.assigned-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.assigned-cat-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #f3e8ff;
+  color: #5b21b6;
+}
+
+.assigned-cat-chip.cat-literacy {
+  background: #fce7f3;
+  color: #9d174d;
+}
+
+.assigned-cat-chip.cat-numeracy {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.assigned-cat-chip.cat-cognitive {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.assigned-cat-chip.cat-communication {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.assigned-cat-chip.cat-basic-living {
+  background: #fef9c3;
+  color: #854d0e;
+}
+
+.assigned-cat-chip.cat-social-skills {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.assigned-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+
+.assigned-pill.status-assigned {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.assigned-pill.status-in-progress {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.assigned-pill.status-completed {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.assigned-due-flag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.assigned-due-flag.soon {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.assigned-due-flag.overdue {
+  background: #ffe4e6;
+  color: #9f1239;
+}
+
+.assigned-title {
+  margin: 0 0 6px;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #49347c;
+}
+
+.assigned-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: #66558a;
+}
+
+.assigned-open-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #ffffff;
+  background: linear-gradient(135deg, #7c3aed, #6366f1);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.28);
+}
+
+.assigned-open-btn.done-btn {
+  background: linear-gradient(135deg, #16a34a, #059669);
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.24);
+}
+
+.assigned-open-btn:hover {
+  filter: brightness(1.05);
+}
+
+.assigned-empty {
+  margin: 0;
+  color: #66558a;
+  font-size: 0.95rem;
+}
+
+.learning-section {
+  position: relative;
+  z-index: 2;
+}
+
+@media (max-width: 650px) {
+  .assigned-section {
+    margin: 20px auto 34px;
+    padding: 18px;
+  }
+
+  .assigned-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+/* END - PART SYAHZANI (MODULE 5: ASSIGNED BY TEACHER) */

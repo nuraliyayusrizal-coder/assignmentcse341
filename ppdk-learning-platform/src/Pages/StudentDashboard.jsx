@@ -113,6 +113,21 @@ function StudentDashboard() {
           )}
           {/* END - PART ZULAIKHA (MODULE 3: MY REWARDS NAVIGATION) */}
 
+          {/* START - PART AMNY (MODULE 4: MY PROGRESS NAVIGATION) */}
+          {role === "student" && (
+            <button
+              type="button"
+              className="profile nav-pill-btn"
+              onClick={() => {
+                playTapSound(accessibilitySettings.audioCues);
+                navigate("/progress");
+              }}
+            >
+              📊 My Progress
+            </button>
+          )}
+          {/* END - PART AMNY (MODULE 4: MY PROGRESS NAVIGATION) */}
+
           <button
             type="button"
             className="nav-pill-btn logout-pill"

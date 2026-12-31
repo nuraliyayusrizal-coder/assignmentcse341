@@ -52,7 +52,9 @@ app.use("/api/activities", activityRoutes);
 app.use("/api/questions", questionRoutes);
 
 // other module routes
-// app.use("/api/progress", require("./routes/progressRoutes"));    // Module 4
+// START - PART AMNY (MODULE 4: PROGRESS ROUTES)
+app.use("/api/progress", require("./routes/progressRoutes"));    // Module 4
+// END - PART AMNY (MODULE 4: PROGRESS ROUTES)
 // app.use("/api/teacher", require("./routes/teacherRoutes"));      // Module 5
 
 // 404 handler for unknown API routes

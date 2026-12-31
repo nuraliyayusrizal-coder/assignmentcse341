@@ -3,6 +3,9 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./SocialPages.css";
 import { completeActivityReward } from "../../services/rewardService";
+// START - PART AMNY (MODULE 4: PROGRESS IMPORT)
+import { recordProgress } from "../../services/progressService";
+// END - PART AMNY (MODULE 4: PROGRESS IMPORT)
 import { getLearningQuestions } from "../../services/learningActivityService";
 
 // START - PART ZULAIKHA (MODULE 3: REWARD IMPORTS)
@@ -56,6 +59,10 @@ function SocialPages() {
   const [finished, setFinished] = useState(false);
 
   const completionIdRef = useRef(crypto.randomUUID());
+  // START - PART AMNY (MODULE 4: PROGRESS TRACKING REFS)
+  const startTimeRef = useRef(null);
+  const wrongAnswersRef = useRef([]);
+  // END - PART AMNY (MODULE 4: PROGRESS TRACKING REFS)
   const [rewardResult, setRewardResult] = useState(null);
   const [rewardError, setRewardError] = useState("");
 
@@ -121,6 +128,10 @@ function SocialPages() {
   const startActivity = (activity) => {
     setSelectedActivity(activity);
     completionIdRef.current = crypto.randomUUID();
+    // START - PART AMNY (MODULE 4: START TIME)
+    startTimeRef.current = new Date().toISOString();
+    wrongAnswersRef.current = [];
+    // END - PART AMNY (MODULE 4: START TIME)
     setQuestionIndex(0);
     setSelectedAnswer("");
     setFeedback("");
@@ -180,6 +191,9 @@ function SocialPages() {
       setScore((previous) => previous + 1);
     } else {
       setFeedback("Not quite! Try the next one! 💪");
+      // START - PART AMNY (MODULE 4: WRONG ANSWER LOG)
+      wrongAnswersRef.current.push(currentQuestion.id);
+      // END - PART AMNY (MODULE 4: WRONG ANSWER LOG)
       // START - PART ZULAIKHA (MODULE 3: WRONG ANSWER AUDIO)
       playActivityAudio("wrong.wav", audioEnabled);
       // END - PART ZULAIKHA (MODULE 3: WRONG ANSWER AUDIO)
@@ -200,6 +214,16 @@ function SocialPages() {
       playActivityAudio("cheering.mp3", audioEnabled);
       // END - PART ZULAIKHA (MODULE 3: COMPLETION CELEBRATION AUDIO)
       submitReward();
+      // START - PART AMNY (MODULE 4: RECORD PROGRESS)
+      recordProgress({
+        completionId: completionIdRef.current,
+        activityName: `Social Skills - ${selectedActivity.title}`,
+        score,
+        totalQuestions: selectedActivity.questions.length,
+        wrongQuestionIds: wrongAnswersRef.current,
+        startTime: startTimeRef.current,
+      });
+      // END - PART AMNY (MODULE 4: RECORD PROGRESS)
     }
   };
 

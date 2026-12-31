@@ -95,6 +95,9 @@ function createSeedData() {
     rewards: [],
     loginLogs: [],
     questions: [],
+    // START - PART AMNY (MODULE 4: PROGRESS DEMO DATA)
+    progress: [],
+    // END - PART AMNY (MODULE 4: PROGRESS DEMO DATA)
   };
 }
 
@@ -124,6 +127,13 @@ function readDb() {
       db.questions = [];
       changed = true;
     }
+    // START - PART AMNY (MODULE 4: PROGRESS DEMO DATA GUARD)
+    // Ensure progress exists for older demo databases
+    if (!Array.isArray(db.progress)) {
+      db.progress = [];
+      changed = true;
+    }
+    // END - PART AMNY (MODULE 4: PROGRESS DEMO DATA GUARD)
     if (changed) {
       writeDb(db);
     }

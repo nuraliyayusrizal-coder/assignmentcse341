@@ -1,0 +1,342 @@
+/* Module 4: My Progress page. Matches the look of RewardsPage.css. */
+
+.progress-page {
+  min-height: 100vh;
+  width: 100%;
+  padding: 35px 6%;
+  color: #49347c;
+  font-family: inherit;
+}
+
+.progress-page-header {
+  position: relative;
+  max-width: 1100px;
+  margin: 0 auto 30px;
+  text-align: center;
+}
+
+.progress-page-header button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 2px solid #e0d6f7;
+  border-radius: 25px;
+  background: #553b91;
+  color: #ffffff;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.progress-page-header button:hover {
+  background: #3d286b;
+}
+
+.progress-page-header h1 {
+  margin: 0;
+  font-size: 2.2rem;
+  color: #49347c;
+}
+
+.progress-page-header p {
+  margin-top: 8px;
+  color: #66558a;
+}
+
+.progress-notice {
+  max-width: 850px;
+  margin: 0 auto 24px;
+  padding: 16px 20px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #553b91;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Summary */
+
+.progress-summary {
+  max-width: 1100px;
+  margin: 0 auto 28px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.progress-tile {
+  min-height: 190px;
+  padding: 20px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 14px 30px rgba(73, 52, 124, 0.13);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.progress-tile > span {
+  font-size: 2rem;
+  line-height: 1.4;
+}
+
+.progress-tile strong {
+  font-size: 2rem;
+  line-height: 1.3;
+  color: #49347c;
+}
+
+.progress-tile p {
+  margin: 6px 0 0;
+  font-weight: 700;
+  color: #66558a;
+}
+
+.progress-ring {
+  position: relative;
+  width: 120px;
+  height: 120px;
+}
+
+.progress-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.progress-ring circle {
+  fill: none;
+  stroke-width: 13;
+}
+
+.progress-ring-track {
+  stroke: #e1d9f2;
+}
+
+.progress-ring-fill {
+  stroke: #3d9960;
+  stroke-linecap: round;
+}
+
+.progress-ring strong {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+}
+
+/* Cards */
+
+.progress-card {
+  max-width: 1100px;
+  margin: 0 auto 28px;
+  padding: 28px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 14px 30px rgba(73, 52, 124, 0.13);
+}
+
+.progress-card h2 {
+  margin: 0 0 20px;
+  color: #49347c;
+}
+
+.progress-card-hint {
+  margin: -12px 0 20px;
+  color: #66558a;
+}
+
+/* Milestones */
+
+.milestone-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 16px;
+}
+
+.milestone {
+  padding: 18px 14px;
+  border: 2px dashed #cfc2ea;
+  border-radius: 22px;
+  background: #f7f4ff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.milestone.achieved {
+  border: 2px solid #3d9960;
+  background: #effaf3;
+}
+
+.milestone-icon {
+  font-size: 2.6rem;
+  line-height: 1.4;
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.milestone.achieved .milestone-icon {
+  filter: none;
+  opacity: 1;
+}
+
+.milestone h3 {
+  margin: 8px 0 4px;
+  color: #49347c;
+}
+
+.milestone p {
+  margin: 0 0 12px;
+  color: #66558a;
+  font-size: 0.9rem;
+}
+
+.milestone-status {
+  margin-top: auto;
+  padding: 6px 16px;
+  border-radius: 20px;
+  background: #e1d9f2;
+  color: #553b91;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.milestone.achieved .milestone-status {
+  background: #dff6e8;
+  color: #1f6b3d;
+}
+
+/* Learning areas */
+
+.category-bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 18px;
+}
+
+.category-bars li {
+  display: grid;
+  grid-template-columns: 180px 1fr 60px;
+  align-items: center;
+  gap: 16px;
+}
+
+.category-bar-name,
+.category-bar-value {
+  font-weight: 800;
+  color: #49347c;
+}
+
+.category-bar-value {
+  text-align: right;
+}
+
+.category-bar-track {
+  height: 20px;
+  border-radius: 20px;
+  background: #e1d9f2;
+  overflow: hidden;
+}
+
+.category-bar-fill {
+  height: 100%;
+  border-radius: 20px;
+  background: #3d9960;
+}
+
+/* Finished activities */
+
+.progress-empty {
+  padding: 15px;
+  border-radius: 14px;
+  background: #f7f4ff;
+  color: #553b91;
+  text-align: center;
+}
+
+.session-list {
+  max-height: 420px;
+  padding: 8px 14px;
+  overflow-y: auto;
+  border: 1px solid #e0d6f7;
+  border-radius: 16px;
+  background: #faf8ff;
+}
+
+.session-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 15px 5px;
+  border-bottom: 1px solid #e9e1fa;
+}
+
+.session-item:last-child {
+  border-bottom: none;
+}
+
+.session-item strong {
+  color: #3d286b;
+}
+
+.session-item p {
+  margin: 5px 0 0;
+  font-size: 0.85rem;
+  color: #66558a;
+}
+
+.session-item .session-score {
+  color: #1f6b3d;
+  font-size: 1.2rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .progress-page {
+    padding: 25px 15px;
+  }
+
+  .progress-page-header {
+    padding-top: 62px;
+  }
+
+  .progress-page-header h1 {
+    font-size: 1.7rem;
+  }
+
+  .progress-card {
+    padding: 20px 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  .progress-summary {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .progress-tile {
+    min-height: 130px;
+  }
+
+  .category-bars li {
+    grid-template-columns: 1fr auto;
+    gap: 8px 12px;
+  }
+
+  .category-bar-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
